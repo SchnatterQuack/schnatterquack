@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D0C0B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Dear Diary" />
+  <meta name="apple-mobile-web-app-title" content="Dear Diary" />
+  <title>Dear Diary – Lebenschronik</title>
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          },
+          colors: {
+            paper: {
+              50: '#FAF8F5',
+              100: '#F3EFEA',
+              800: '#1C1A17',
+              900: '#141311',
+              950: '#0D0C0B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.2); opacity: 0; }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+    .recording-ring {
+      animation: pulseRing 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="bg-paper-50 text-stone-900 dark:bg-paper-950 dark:text-stone-100 font-sans antialiased min-h-[100dvh] flex flex-col">
+
+  <!-- Haupt-Container -->
+  <div id="app-shell" class="w-full max-w-md mx-auto flex-1 flex flex-col bg-paper-50 dark:bg-paper-900 min-h-[100dvh] relative border-x border-stone-200/70 dark:border-stone-800/70">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-paper-50/95 dark:bg-paper-900/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              <path d="M12 8.5c-.9-1-2.5-1-3.3 0-.8 1-.7 2.5.3 3.4L12 14.5l3-2.6c1-.9 1.1-2.4.3-3.4-.8-1-2.4-1-3.3 0Z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-serif font-semibold text-xl leading-tight tracking-tight truncate">Dear Diary</h1>
+            <p id="header-subtitle" class="text-[11px] text-stone-500 dark:text-stone-400 truncate">Lebenschronik · 0 Erinnerungen</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- App installieren Button (erscheint automatisch, sobald Browser Installation erlaubt) -->
+          <button type="button" id="header-install-btn" onclick="triggerPwaInstall()" title="Als echte App installieren" aria-label="Als App installieren" class="hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition text-[11px] font-semibold shadow-xs">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>Installieren</span>
+          </button>
+          <!-- Ein-Tipp-Schnell-Backup -->
+          <button type="button" onclick="quickBackupNow()" title="Schnell-Backup sichern" aria-label="Schnell-Backup sichern" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition text-[11px] font-semibold">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Backup</span>
+          </button>
+          <!-- Suche ein/aus -->
+          <button type="button" onclick="toggleSearchBar()" aria-label="Suchen" class="p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <!-- Filter & Sortierung -->
+          <button type="button" onclick="toggleFilterBar()" aria-label="Filter" class="relative p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="21" y2="21"/><line x1="4" x2="20" y1="14" y2="14"/><line x1="4" x2="20" y1="7" y2="7"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="14" r="2"/><circle cx="8" cy="21" r="2"/></svg>
+            <span id="filter-active-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
+          </button>
+          <!-- Drei-Punkte-Menü -->
+          <button type="button" onclick="openMenuModal()" aria-label="Menü" class="p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ausklappbare Suchleiste -->
+      <div id="search-bar-container" class="hidden mt-2.5">
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="search-input" oninput="handleSearchInput(this.value)" placeholder="Gedanken, Orte, Schlagwörter durchsuchen…" class="w-full pl-9 pr-9 py-2 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+          <button type="button" id="search-clear-btn" onclick="clearSearch()" class="hidden absolute right-2.5 p-1 text-stone-400 hover:text-stone-200">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ausklappbare Filterleiste -->
+      <div id="filter-bar-container" class="hidden mt-2.5 space-y-2 pt-2 border-t border-stone-200/70 dark:border-stone-800">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Sortierung</span>
+          <button type="button" onclick="toggleSortOrder()" id="sort-order-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-200/80 dark:bg-paper-800 text-xs font-medium text-stone-700 dark:text-stone-200">
+            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+            <span id="sort-order-label">Neueste zuerst</span>
+          </button>
+        </div>
+        <div id="category-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Ansichtswechsel + Jahres-Zeitsprung -->
+      <div class="mt-2.5 flex items-center gap-2">
+        <div class="inline-flex p-0.5 rounded-xl bg-stone-200/80 dark:bg-paper-800 shrink-0">
+          <button type="button" id="tab-chronik" onclick="switchView('chronik')" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm">
+            Chronik
+          </button>
+          <button type="button" id="tab-kalender" onclick="switchView('kalender')" class="px-3 py-1 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400">
+            Kalender
+          </button>
+        </div>
+        <div id="year-jump-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 py-0.5"></div>
+      </div>
+    </header>
+
+    <!-- Hauptbereich -->
+    <main id="main-scroll-area" class="flex-1 px-4 pt-3 pb-28 space-y-5">
+      <!-- Chronik-Ansicht -->
+      <div id="view-chronik" class="space-y-5"></div>
+
+      <!-- Kalender-Ansicht -->
+      <div id="view-kalender" class="hidden space-y-4">
+        <div class="rounded-2xl bg-white dark:bg-paper-800/90 border border-stone-200/80 dark:border-stone-800 p-3.5">
+          <div class="flex items-center justify-between mb-3">
+            <button type="button" onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="text-center">
+              <h2 id="cal-month-title" class="font-serif font-semibold text-lg">November 2026</h2>
+              <button type="button" onclick="jumpCalendarToday()" class="text-[11px] text-amber-500 font-medium hover:underline">Heute / Aktuell</button>
+            </div>
+            <button type="button" onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-stone-400 mb-1.5">
+            <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <div id="cal-selected-list" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- Schwebender "+ Eintrag"-Button unten in der Mitte -->
+    <div class="fixed bottom-5 left-0 right-0 z-30 pointer-events-none flex justify-center px-4">
+      <button type="button" onclick="openQuickStartModal()" class="pointer-events-auto inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-sm shadow-lg shadow-orange-950/40 active:scale-95 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>Eintrag</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 transition">
+    <span id="toast-icon" class="shrink-0"></span>
+    <span id="toast-text" class="flex-1 leading-snug"></span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: 4-WEGE-SCHNELLSTART                                            -->
+  <!-- ======================================================================= -->
+  <div id="quickstart-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeQuickStartModal()">
+    <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 p-5 pb-8 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-stone-300 dark:bg-stone-700 mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-serif font-semibold text-xl">Neuer Eintrag</h2>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Wie möchtest du deine Erinnerung festhalten?</p>
+        </div>
+        <button type="button" onclick="closeQuickStartModal()" class="p-2 rounded-full bg-stone-200/80 dark:bg-paper-800 text-stone-500">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <!-- 1. Foto / Screenshot -->
+        <button type="button" onclick="startComposerMode('photo')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </div>
+          <div>
+            <p class="font-semibold text-sm">Foto / Screenshot</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Text & Datum automatisch auslesen</p>
+          </div>
+        </button>
+
+        <!-- 2. Reden -->
+        <button type="button" onclick="startComposerMode('voice')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          </div>
+          <div>
+            <p class="font-semibold text-sm">Reden</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Einsprechen & sinnvoll glätten</p>
+          </div>
+        </button>
+
+        <!-- 3. Audio / Instagram -->
+        <button type="button" onclick="startComposerMode('audio')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          </div>
+          <div>
+            <p class="font-semibold text-sm">Audio / Instagram</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Sprachnachricht in Text wandeln</p>
+          </div>
+        </button>
+
+        <!-- 4. Schreiben -->
+        <button type="button" onclick="startComposerMode('write')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          </div>
+          <div>
+            <p class="font-semibold text-sm">Schreiben</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Gedanken oder Termin eintippen</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: EINTRAG ERSTELLEN / BEARBEITEN                                 -->
+  <!-- ======================================================================= -->
+  <div id="composer-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeComposerModal()">
+    <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[92dvh] flex flex-col">
+      <!-- Modal Kopf -->
+      <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-stone-300 dark:bg-stone-700 mx-auto mb-2.5"></div>
+        <div class="flex items-center justify-between">
+          <h2 id="composer-modal-title" class="font-serif font-semibold text-xl">Neuer Eintrag</h2>
+          <button type="button" onclick="closeComposerModal()" class="p-2 rounded-full bg-stone-200/80 dark:bg-paper-800 text-stone-500">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollbarer Formular-Inhalt -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="entry-id" value="" />
+
+        <!-- KI-Status-Leiste -->
+        <div id="ai-processing-banner" class="hidden p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center gap-3">
+          <div class="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <span id="ai-processing-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">KI liest Text & Datum aus…</span>
+        </div>
+
+        <!-- Bereich A: Foto / Screenshot Scan -->
+        <div id="photo-scanner-section" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            <div>
+              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Screenshot wählen</p>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">KI wandelt Handschrift & Bild in Text um und erkennt das Datum</p>
+            </div>
+          </div>
+
+          <input type="file" id="gallery-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openFullscreenCamera()" class="py-2.5 px-3 rounded-xl bg-amber-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>Kamera</span>
+            </button>
+            <button type="button" onclick="document.getElementById('gallery-input').click()" class="py-2.5 px-3 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Galerie / Bild</span>
+            </button>
+          </div>
+
+          <div id="image-preview-wrapper" class="hidden space-y-2 pt-1">
+            <div class="relative rounded-xl overflow-hidden border border-stone-300 dark:border-stone-700 bg-black">
+              <img id="image-preview-el" src="" alt="Vorschau" class="w-full max-h-48 object-contain mx-auto" />
+              <button type="button" onclick="clearAttachedImage()" class="absolute top-2 right-2 p-1.5 rounded-full bg-black/75 text-white">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer">
+              <input type="checkbox" id="attach-photo-checkbox" class="rounded accent-amber-500" />
+              <span>Foto zusätzlich anhängen (Standard: nur erkannten Text speichern)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Bereich B: Spracheingabe -->
+        <div id="voice-recorder-section" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="relative">
+                <span id="voice-pulse-ring" class="hidden absolute inset-0 rounded-full bg-rose-500 recording-ring"></span>
+                <div class="w-9 h-9 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center relative">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </div>
+              </div>
+              <div>
+                <p id="voice-status-title" class="text-xs font-semibold">Sprachaufnahme bereit</p>
+                <p id="voice-status-sub" class="text-[11px] text-stone-500 dark:text-stone-400">Einfach frei drauflos erzählen</p>
+              </div>
+            </div>
+            <button type="button" id="voice-toggle-btn" onclick="toggleVoiceRecording()" class="px-3.5 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+              Starten
+            </button>
+          </div>
+
+          <div id="voice-refine-bar" class="hidden pt-2 border-t border-rose-500/20 flex items-center justify-between gap-2">
+            <button type="button" onclick="refineCurrentText()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+              <span>Sinnvoll & klar formulieren</span>
+            </button>
+            <button type="button" id="voice-revert-btn" onclick="revertRawVoiceText()" class="hidden py-2 px-2.5 rounded-xl bg-stone-200 dark:bg-paper-800 text-xs font-medium">
+              Original
+            </button>
+          </div>
+        </div>
+
+        <!-- Bereich C: Audio / Instagram Sprachnachricht -->
+        <div id="audio-upload-section" class="hidden p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+            <div>
+              <p class="text-xs font-semibold">Audio- oder Instagram-Sprachnachricht</p>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">Audiodatei wählen, transkribieren & glätten</p>
+            </div>
+          </div>
+          <input type="file" id="audio-file-input" accept="audio/*,video/mp4" class="hidden" onchange="handleAudioUpload(event)" />
+          <div class="flex gap-2">
+            <button type="button" onclick="document.getElementById('audio-file-input').click()" class="flex-1 py-2.5 px-3 rounded-xl bg-purple-600 text-white text-xs font-semibold active:scale-95 transition">
+              Audiodatei auswählen
+            </button>
+            <button type="button" onclick="refineCurrentText()" class="py-2.5 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold active:scale-95 transition">
+              Text glätten
+            </button>
+          </div>
+        </div>
+
+        <!-- Titel -->
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Titel (optional)</label>
+          <input type="text" id="entry-title" placeholder="Wird bei Bedarf automatisch ergänzt…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <!-- Haupttext -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">Gedanken / Text / Inhalt</label>
+            <button type="button" onclick="refineCurrentText()" class="text-[11px] font-semibold text-amber-500 hover:underline flex items-center gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+              <span>Füllwörter glätten</span>
+            </button>
+          </div>
+          <textarea id="entry-content" rows="5" placeholder="Schreibe oder sprich deine Gedanken, Termine, Sprüche oder Erinnerungen…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <!-- Flexibles Datum / Zeitraum -->
+        <div class="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-paper-800/80 border border-stone-200/70 dark:border-stone-700/70 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-700 dark:text-stone-200">Zeitpunkt & Genauigkeit</span>
+            <span id="date-preview-badge" class="text-[11px] font-medium text-amber-600 dark:text-amber-400">Exaktes Datum</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-stone-200/80 dark:bg-paper-900">
+            <button type="button" id="prec-btn-exact" onclick="setDatePrecision('exact')" class="py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs">
+              Exakter Tag
+            </button>
+            <button type="button" id="prec-btn-month" onclick="setDatePrecision('month')" class="py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400">
+              Monat & Jahr
+            </button>
+            <button type="button" id="prec-btn-year" onclick="setDatePrecision('year')" class="py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400">
+              Nur Jahr
+            </button>
+          </div>
+
+          <!-- Exaktes Datum -->
+          <div id="date-input-exact" class="grid grid-cols-3 gap-2">
+            <input type="date" id="entry-date-exact" class="col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+            <input type="time" id="entry-time" placeholder="Uhrzeit" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <!-- Monat & Jahr (z. B. Januar 2019) -->
+          <div id="date-input-month" class="hidden grid grid-cols-2 gap-2">
+            <select id="entry-month-select" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500">
+              <option value="01">Januar</option>
+              <option value="02">Februar</option>
+              <option value="03">März</option>
+              <option value="04">April</option>
+              <option value="05">Mai</option>
+              <option value="06">Juni</option>
+              <option value="07">Juli</option>
+              <option value="08">August</option>
+              <option value="09">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Dezember</option>
+            </select>
+            <input type="number" id="entry-month-year" min="1950" max="2100" value="2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <!-- Nur Jahr / Zeitraum -->
+          <div id="date-input-year" class="hidden grid grid-cols-2 gap-2">
+            <input type="number" id="entry-only-year" min="1950" max="2100" value="2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+            <input type="text" id="entry-season-label" placeholder="z. B. Sommer 2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Kategorie & Schlagwörter -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Kategorie</label>
+            <select id="entry-category" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500">
+              <option value="Tagebuch">Tagebuch & Gefühle</option>
+              <option value="Kalender">Kalender & Termine</option>
+              <option value="To-Do">To-Do</option>
+              <option value="Spruch">Spruch & Zitat</option>
+              <option value="Dankbarkeit">Dankbarkeit</option>
+              <option value="Notiz">Gespräch & Notiz</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Schlagwörter</label>
+            <input type="text" id="entry-tags" placeholder="z. B. 2018, Arzt" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Fußzeile -->
+      <div class="p-4 border-t border-stone-200/80 dark:border-stone-800 shrink-0">
+        <button type="button" onclick="saveCurrentEntry()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-sm shadow-md active:scale-[0.99] transition">
+          Chronologisch speichern
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: EINTRAG DETAILANSICHT                                          -->
+  <!-- ======================================================================= -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeDetailModal()">
+    <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[90dvh] flex flex-col">
+      <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between shrink-0">
+        <div id="detail-meta-badge" class="flex items-center gap-2"></div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="detail-edit-btn" class="p-2 rounded-xl bg-stone-200/80 dark:bg-paper-800 text-stone-700 dark:text-stone-200" aria-label="Bearbeiten">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          </button>
+          <button type="button" id="detail-delete-btn" class="p-2 rounded-xl bg-rose-500/15 text-rose-500" aria-label="Löschen">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
+          <button type="button" onclick="closeDetailModal()" class="p-2 rounded-full bg-stone-200/80 dark:bg-paper-800 text-stone-500" aria-label="Schließen">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="detail-body-scroll" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: MENÜ, APP-INSTALLATION, NOTION-IMPORT & BACKUP                 -->
+  <!-- ======================================================================= -->
+  <div id="menu-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeMenuModal()">
+    <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[90dvh] flex flex-col">
+      <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between shrink-0">
+        <h2 class="font-serif font-semibold text-xl">App-Installation & Archiv</h2>
+        <button type="button" onclick="closeMenuModal()" class="p-2 rounded-full bg-stone-200/80 dark:bg-paper-800 text-stone-500">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- App direkt installieren (PWA / WebAPK) -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-600/10 border border-amber-500/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-amber-600 dark:text-amber-300">Als echte App installieren</p>
+              <p id="install-status-desc" class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-0.5">
+                Installiert „Dear Diary“ als eigenständige App mit eigenem Icon auf deinem Handy (ohne Browserleiste).
+              </p>
+            </div>
+          </div>
+          <button type="button" id="menu-install-btn" onclick="triggerPwaInstall()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-xs shadow-sm active:scale-[0.99] transition">
+            Jetzt als App installieren
+          </button>
+          <div id="install-manual-hint" class="hidden p-2.5 rounded-xl bg-black/20 text-[11px] text-stone-600 dark:text-stone-300 leading-relaxed space-y-1">
+            <p class="font-semibold text-amber-500">Falls der direkte Button im lokalen Datei-Modus gesperrt ist:</p>
+            <p>• <strong>Android (Chrome):</strong> Tippe oben rechts auf <strong>⋮ → „App installieren“</strong> oder <strong>„Zum Startbildschirm hinzufügen“</strong>.</p>
+            <p>• <strong>iPhone (Safari):</strong> Tippe unten auf <strong>Teilen → „Zum Home-Bildschirm“</strong>.</p>
+            <p>• <strong>Tipp:</strong> Bei einer lokalen Datei (<code>file://</code>) erlaubt Android oft nur eine Verknüpfung; über eine <code>https://</code>-Adresse (z. B. GitHub Pages / Netlify) wird sie als volle WebAPK-App installiert.</p>
+          </div>
+        </div>
+
+        <!-- Darstellung -->
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 flex items-center justify-between">
+          <div>
+            <p class="text-sm font-semibold">Erscheinungsbild</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Zwischen Dunkel- und Hellmodus wechseln</p>
+          </div>
+          <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-700 text-xs font-semibold">
+            Modus wechseln
+          </button>
+        </div>
+
+        <!-- Notion / CSV / Markdown / JSON Import -->
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 space-y-2.5">
+          <p class="text-sm font-semibold">Notion & Dateien importieren</p>
+          <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+            Lade exportierte Notion-Tabellen (.csv), Markdown-Notizen (.md) oder JSON-Backups hoch. Deutsche Daten (inklusive „Januar 2019“) werden automatisch erkannt.
+          </p>
+          <input type="file" id="import-file-input" accept=".csv,.md,.markdown,.json,.txt" class="hidden" onchange="handleImportFile(event)" />
+          <button type="button" onclick="document.getElementById('import-file-input').click()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 font-semibold text-xs">
+            JSON-Backup / Notion CSV / MD wählen
+          </button>
+
+          <!-- Import-Vorschau -->
+          <div id="import-preview-box" class="hidden pt-2 border-t border-stone-200 dark:border-stone-700 space-y-2">
+            <p id="import-preview-summary" class="text-xs font-semibold text-emerald-500"></p>
+            <label class="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+              <input type="checkbox" id="import-skip-duplicates" checked class="rounded accent-amber-500" />
+              <span>Bereits vorhandene Duplikate überspringen</span>
+            </label>
+            <button type="button" onclick="confirmImportEntries()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
+              Einträge jetzt übernehmen
+            </button>
+          </div>
+        </div>
+
+        <!-- Export & Sicherung -->
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 space-y-2.5">
+          <p class="text-sm font-semibold">Daten sichern & exportieren</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="exportEntries('json')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
+              JSON-Backup
+            </button>
+            <button type="button" onclick="exportEntries('md')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
+              Markdown
+            </button>
+            <button type="button" onclick="exportEntries('csv')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
+              CSV-Tabelle
+            </button>
+          </div>
+        </div>
+
+        <!-- Komplette App als HTML-Datei sichern -->
+        <div class="p-3.5 rounded-2xl bg-stone-100 dark:bg-paper-800/80 border border-stone-200 dark:border-stone-700 space-y-2">
+          <p class="text-sm font-semibold">App-Datei sichern (.html)</p>
+          <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+            Speichert die komplette App inklusive aller Einträge als HTML-Sicherung.
+          </p>
+          <button type="button" onclick="downloadStandaloneHtml()" class="w-full py-2.5 px-4 rounded-xl bg-stone-800 dark:bg-stone-700 text-white font-semibold text-xs">
+            Dear-Diary-Lebenschronik.html speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VOLLBILD-KAMERA OVERLAY                                                 -->
+  <!-- ======================================================================= -->
+  <div id="fullscreen-camera-modal" class="hidden fixed inset-0 z-[100] w-screen h-[100dvh] bg-black flex flex-col justify-between">
+    <div class="p-4 flex items-center justify-between z-10 bg-gradient-to-b from-black/80 to-transparent">
+      <span class="text-white text-sm font-semibold">Kalender oder Seite fotografieren</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="switchCameraFacing()" class="p-2.5 rounded-full bg-white/15 text-white" aria-label="Kamera wechseln">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+        <button type="button" onclick="closeFullscreenCamera()" class="p-2.5 rounded-full bg-white/15 text-white" aria-label="Schließen">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <video id="camera-video-stream" autoplay playsinline class="w-full h-full object-cover absolute inset-0"></video>
+    <canvas id="camera-capture-canvas" class="hidden"></canvas>
+
+    <div class="p-6 pb-10 flex items-center justify-center z-10 bg-gradient-to-t from-black/80 to-transparent">
+      <button type="button" onclick="captureCameraPhoto()" aria-label="Foto aufnehmen" class="w-18 h-18 rounded-full border-4 border-white bg-white/25 p-1.5 active:scale-90 transition">
+        <span class="block w-14 h-14 rounded-full bg-white"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VOLLBILD-FOTO-LIGHTBOX                                                  -->
+  <!-- ======================================================================= -->
+  <div id="image-lightbox-modal" class="hidden fixed inset-0 z-[110] w-screen h-[100dvh] bg-black/95 flex flex-col justify-between" onclick="if(event.target===this) closeImageLightbox()">
+    <div class="p-4 flex justify-end">
+      <button type="button" onclick="closeImageLightbox()" class="p-2.5 rounded-full bg-white/15 text-white">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <img id="lightbox-img" src="" alt="Vollbild" class="max-w-full max-h-[82dvh] object-contain mx-auto my-auto" />
+    <div class="h-8"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dear_diary_entries_v1';
+    const BACKUP_KEY = 'dear_diary_entries_backup_v1';
+    const THEME_KEY = 'dear_diary_theme_v1';
+
+    let deferredInstallPrompt = null;
+
+    // -------------------------------------------------------------------------
+    // PWA MANIFEST, ICON & SERVICE WORKER FÜR ECHTE APP-INSTALLATION
+    // -------------------------------------------------------------------------
+    function setupPwaInstallSupport() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M136 392V120a40 40 0 0 1 40-40h184v312H176a40 40 0 0 0 0 80h184" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><path d="M268 188c-15-17-42-17-55 0-13 17-12 42 5 57l50 44 50-44c17-15 18-40 5-57-13-17-40-17-55 0Z" fill="#ffffff"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      const iconLink = document.getElementById('pwa-icon-link');
+      const appleLink = document.getElementById('pwa-apple-icon');
+      if (iconLink) iconLink.href = iconUrl;
+      if (appleLink) appleLink.href = iconUrl;
+
+      const startUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+        ? window.location.href
+        : './Dear-Diary-Lebenschronik.html';
+
+      const manifest = {
+        name: 'Dear Diary – Lebenschronik',
+        short_name: 'Dear Diary',
+        description: 'Dein persönliches Lebensarchiv und Tagebuch – chronologisch und durchsuchbar.',
+        start_url: startUrl,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0D0C0B',
+        theme_color: '#0D0C0B',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+
+      try {
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (e) {}
+
+      // Offline-Service-Worker registrieren (sofern über http/https geöffnet)
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE = 'dear-diary-v1';
+          self.addEventListener('install', e => {
+            self.skipWaiting();
+            e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./']).catch(() => {})));
+          });
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', e => {
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (e) {}
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const headerBtn = document.getElementById('header-install-btn');
+        if (headerBtn) headerBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        const headerBtn = document.getElementById('header-install-btn');
+        if (headerBtn) headerBtn.classList.add('hidden');
+        showToast('Dear Diary wurde als App installiert!', 'ok');
+      });
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installation gestartet!', 'ok');
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        showToast('Die App läuft bereits im installierten App-Modus!', 'ok');
+        return;
+      }
+
+      openMenuModal();
+      const hint = document.getElementById('install-manual-hint');
+      if (hint) hint.classList.remove('hidden');
+      showToast('Siehe Installations-Hinweis im Menü unten.', 'info');
+    }
+
+    const CATEGORIES = [
+      { id: 'Alle', label: 'Alle' },
+      { id: 'Tagebuch', label: 'Tagebuch' },
+      { id: 'Kalender', label: 'Kalender' },
+      { id: 'To-Do', label: 'To-Do' },
+      { id: 'Spruch', label: 'Spruch' },
+      { id: 'Dankbarkeit', label: 'Dankbarkeit' },
+      { id: 'Notiz', label: 'Notiz' }
+    ];
+
+    const MONTH_NAMES_DE = [
+      'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+      'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+    ];
+
+    const DEFAULT_ENTRIES = [
+      {
+        id: 'seed-2018-01-08',
+        title: 'Kalender 2018 – Erster Schultag',
+        content: 'Erster Schultag nach den Ferien.\n\nSelbst reingeschriebener Motivationsspruch:\n„Du hast es in der Hand. Mach was draus.“\n\nArzttermine:\n• Kieferorthopäde 16:40 Uhr\n• Bestrahlungstherapie für Haut\n\nTo-Do:\n• Essay beenden\n• Fahrkarte im Abo Formular holen',
+        category: 'Kalender',
+        tags: ['Kalender 2018', 'Schule', 'Arzttermine', 'To-Do'],
+        precision: 'exact',
+        exactDate: '2018-01-08',
+        time: '16:40',
+        month: '01',
+        year: 2018,
+        seasonLabel: '',
+        sortKey: '2018-01-08T16:40',
+        imageData: null,
+        createdAt: '2018-01-08T16:40:00.000Z'
+      },
+      {
+        id: 'seed-2019-01-approx',
+        title: 'Erinnerung aus dem Januar 2019',
+        content: 'Wichtiger Wendepunkt und viele neue Pläne für das Jahr – ohne exakten Tag, aber genau hier zwischen Dezember 2018 und Februar 2019 einsortiert.',
+        category: 'Notiz',
+        tags: ['Januar 2019', 'Erinnerung'],
+        precision: 'month',
+        exactDate: '',
+        time: '',
+        month: '01',
+        year: 2019,
+        seasonLabel: '',
+        sortKey: '2019-01-00T00:00',
+        imageData: null,
+        createdAt: '2019-01-15T12:00:00.000Z'
+      },
+      {
+        id: 'seed-2021-08-31',
+        title: 'Dankbarkeitstagebuch',
+        content: 'Eintrag morgens und abends: Dankbar für ruhige Momente, gute Gespräche und die kleinen Schritte nach vorn.',
+        category: 'Dankbarkeit',
+        tags: ['Dankbarkeitstagebuch', '2021'],
+        precision: 'exact',
+        exactDate: '2021-08-31',
+        time: '20:30',
+        month: '08',
+        year: 2021,
+        seasonLabel: '',
+        sortKey: '2021-08-31T20:30',
+        imageData: null,
+        createdAt: '2021-08-31T20:30:00.000Z'
+      },
+      {
+        id: 'seed-2025-05-03',
+        title: 'Gedanken – Befreiung',
+        content: 'Und ich kann sie nicht mehr halten. Sie kullern über mein Gesicht. Und mit ihnen kommen auch alle meine Emotionen raus. Das, was ich vorher nicht benennen konnte, das, was ich in mir gespürt habe, aber nicht zuordnen konnte. Alles kommt raus, es befreit – ich bin befreit, nicht mehr erdrückt.',
+        category: 'Tagebuch',
+        tags: ['Gedanken', 'Gefühle', '2025'],
+        precision: 'exact',
+        exactDate: '2025-05-03',
+        time: '21:15',
+        month: '05',
+        year: 2025,
+        seasonLabel: '',
+        sortKey: '2025-05-03T21:15',
+        imageData: null,
+        createdAt: '2025-05-03T21:15:00.000Z'
+      },
+      {
+        id: 'seed-2026-11-28',
+        title: 'Mein gesamtes Leben an einem Ort',
+        content: '„Nichts geht mehr verloren – jeder Gedanke, jede Sprachnotiz und jede Erinnerung hat hier ihren festen Platz.“',
+        category: 'Spruch',
+        tags: ['Lebensarchiv', 'Dear Diary'],
+        precision: 'exact',
+        exactDate: '2026-11-28',
+        time: '15:00',
+        month: '11',
+        year: 2026,
+        seasonLabel: '',
+        sortKey: '2026-11-28T15:00',
+        imageData: null,
+        createdAt: '2026-11-28T15:00:00.000Z'
+      }
+    ];
+
+    let entries = [];
+    let currentView = 'chronik';
+    let selectedYear = 'Alle';
+    let selectedCategory = 'Alle';
+    let searchQuery = '';
+    let sortDescending = true;
+
+    let calYear = 2026;
+    let calMonth = 10;
+    let calSelectedDay = null;
+
+    let currentPrecision = 'exact';
+    let currentImageData = null;
+    let rawVoiceBackup = '';
+    let speechRecognition = null;
+    let isRecording = false;
+    let cameraStream = null;
+    let cameraFacingMode = 'environment';
+    let stagedImportEntries = [];
+
+    function initApp() {
+      setupPwaInstallSupport();
+      applySavedTheme();
+      loadEntriesFromStorage();
+      renderAll();
+    }
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      showToast(isDark ? 'Dunkelmodus aktiv' : 'Hellmodus aktiv', 'info');
+    }
+
+    function loadEntriesFromStorage() {
+      try {
+        const primary = localStorage.getItem(STORAGE_KEY);
+        const backup = localStorage.getItem(BACKUP_KEY);
+        const raw = primary || backup;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            entries = parsed.map(normalizeEntry);
+            saveEntriesToStorage();
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Fehler beim Laden aus dem Speicher:', err);
+      }
+      entries = DEFAULT_ENTRIES.map(normalizeEntry);
+      saveEntriesToStorage();
+    }
+
+    function saveEntriesToStorage() {
+      try {
+        const serialized = JSON.stringify(entries);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(BACKUP_KEY, serialized);
+      } catch (err) {
+        showToast('Speicherplatz fast voll – bitte Schnell-Backup sichern!', 'warn');
+      }
+    }
+
+    function normalizeEntry(e) {
+      const precision = e.precision || 'exact';
+      const exactDate = e.exactDate || '2026-11-28';
+      const time = e.time || '';
+      const year = Number(e.year) || (exactDate ? Number(exactDate.slice(0, 4)) : 2026);
+      const month = e.month || (exactDate ? exactDate.slice(5, 7) : '01');
+      const seasonLabel = e.seasonLabel || '';
+      const sortKey = computeSortKey({ precision, exactDate, time, month, year });
+
+      return {
+        id: e.id || ('entry-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
+        title: (e.title || '').trim(),
+        content: (e.content || '').trim(),
+        category: e.category || 'Tagebuch',
+        tags: Array.isArray(e.tags) ? e.tags : [],
+        precision,
+        exactDate,
+        time,
+        month,
+        year,
+        seasonLabel,
+        sortKey,
+        imageData: e.imageData || null,
+        createdAt: e.createdAt || new Date().toISOString()
+      };
+    }
+
+    function computeSortKey({ precision, exactDate, time, month, year }) {
+      const y = String(year || 2026).padStart(4, '0');
+      if (precision === 'exact' && exactDate) {
+        const t = time && /^\d{2}:\d{2}/.test(time) ? time.slice(0, 5) : '12:00';
+        return `${exactDate}T${t}`;
+      }
+      if (precision === 'month') {
+        const m = String(month || '01').padStart(2, '0');
+        return `${y}-${m}-00T00:00`;
+      }
+      return `${y}-00-00T00:00`;
+    }
+
+    function formatDisplayDate(entry) {
+      if (entry.precision === 'exact' && entry.exactDate) {
+        const [y, m, d] = entry.exactDate.split('-');
+        const monthName = MONTH_NAMES_DE[Number(m) - 1] || m;
+        const base = `${Number(d)}. ${monthName} ${y}`;
+        return entry.time ? `${base} · ${entry.time} Uhr` : base;
+      }
+      if (entry.precision === 'month') {
+        const monthName = MONTH_NAMES_DE[Number(entry.month) - 1] || entry.month;
+        return `${monthName} ${entry.year} (ungefähr)`;
+      }
+      return entry.seasonLabel ? `${entry.seasonLabel} (ungefähr)` : `Jahr ${entry.year} (ungefähr)`;
+    }
+
+    function getGroupHeading(entry) {
+      if (entry.precision === 'exact' && entry.exactDate) {
+        const [y, m] = entry.exactDate.split('-');
+        return `${(MONTH_NAMES_DE[Number(m) - 1] || '').toUpperCase()} ${y}`;
+      }
+      if (entry.precision === 'month') {
+        return `${(MONTH_NAMES_DE[Number(entry.month) - 1] || '').toUpperCase()} ${entry.year}`;
+      }
+      return `JAHR ${entry.year}`;
+    }
+
+    function showToast(message, type = 'ok') {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      const iconEl = document.getElementById('toast-icon');
+      textEl.textContent = message;
+
+      banner.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 transition';
+      if (type === 'warn') {
+        banner.classList.add('bg-rose-950/95', 'border-rose-500/40', 'text-rose-100');
+        iconEl.innerHTML = '<svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
+      } else {
+        banner.classList.add('bg-stone-900/95', 'border-amber-500/40', 'text-stone-100');
+        iconEl.innerHTML = '<svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>';
+      }
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDERING: HEADER, FILTER, CHRONIK & KALENDER
+    // -------------------------------------------------------------------------
+    function renderAll() {
+      document.getElementById('header-subtitle').textContent = `Lebenschronik · ${entries.length} ${entries.length === 1 ? 'Erinnerung' : 'Erinnerungen'}`;
+      renderYearJumpPills();
+      renderCategoryPills();
+      updateFilterActiveIndicator();
+      if (currentView === 'chronik') {
+        renderChronik();
+      } else {
+        renderCalendar();
+      }
+    }
+
+    function renderYearJumpPills() {
+      const container = document.getElementById('year-jump-pills');
+      const yearsSet = new Set(entries.map(e => String(e.year)));
+      const sortedYears = Array.from(yearsSet).sort((a, b) => sortDescending ? b.localeCompare(a) : a.localeCompare(b));
+      const allYears = ['Alle', ...sortedYears];
+
+      container.innerHTML = allYears.map(y => {
+        const active = selectedYear === y;
+        return `<button type="button" onclick="selectYearFilter('${y}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 transition ${active ? 'bg-amber-500 text-white' : 'bg-stone-200/70 dark:bg-paper-800 text-stone-600 dark:text-stone-400'}">${y}</button>`;
+      }).join('');
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('category-filter-pills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = selectedCategory === cat.id;
+        return `<button type="button" onclick="selectCategoryFilter('${cat.id}')" class="px-3 py-1 rounded-full text-xs font-medium shrink-0 transition ${active ? 'bg-amber-500 text-white' : 'bg-stone-200/70 dark:bg-paper-800 text-stone-600 dark:text-stone-300'}">${cat.label}</button>`;
+      }).join('');
+    }
+
+    function updateFilterActiveIndicator() {
+      const dot = document.getElementById('filter-active-dot');
+      if (selectedCategory !== 'Alle' || !sortDescending) {
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+      document.getElementById('sort-order-label').textContent = sortDescending ? 'Neueste zuerst' : 'Älteste zuerst';
+    }
+
+    function getFilteredSortedEntries() {
+      const q = searchQuery.trim().toLowerCase();
+      return entries
+        .filter(e => {
+          if (selectedYear !== 'Alle' && String(e.year) !== selectedYear) return false;
+          if (selectedCategory !== 'Alle' && e.category !== selectedCategory) return false;
+          if (q) {
+            const hay = `${e.title} ${e.content} ${e.category} ${e.tags.join(' ')} ${formatDisplayDate(e)}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => sortDescending ? b.sortKey.localeCompare(a.sortKey) : a.sortKey.localeCompare(b.sortKey));
+    }
+
+    function getCategoryBadgeClasses(cat) {
+      switch (cat) {
+        case 'Kalender': return 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25';
+        case 'To-Do': return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25';
+        case 'Spruch': return 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/25';
+        case 'Dankbarkeit': return 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25';
+        case 'Notiz': return 'bg-stone-500/15 text-stone-600 dark:text-stone-300 border-stone-500/25';
+        default: return 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/25';
+      }
+    }
+
+    function renderChronik() {
+      const container = document.getElementById('view-chronik');
+      const list = getFilteredSortedEntries();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-14 px-4 rounded-3xl bg-white/60 dark:bg-paper-800/50 border border-dashed border-stone-300 dark:border-stone-800 space-y-2">
+            <p class="font-serif text-lg font-medium">Keine Einträge gefunden</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Tippe unten auf „+ Eintrag“, um einen Moment, ein Foto oder einen Gedanken festzuhalten.</p>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+      let lastHeading = '';
+
+      list.forEach(entry => {
+        const heading = getGroupHeading(entry);
+        if (heading !== lastHeading) {
+          html += `
+            <div class="flex items-center gap-2 pt-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <h2 class="text-[11px] font-bold tracking-widest text-amber-600 dark:text-amber-400 uppercase">${heading}</h2>
+            </div>`;
+          lastHeading = heading;
+        }
+
+        const displayTitle = entry.title || (entry.content ? entry.content.slice(0, 48) + (entry.content.length > 48 ? '…' : '') : 'Erinnerung');
+        const previewText = entry.content ? escapeHtml(entry.content) : '';
+        const tagsHtml = entry.tags.length
+          ? `<div class="flex flex-wrap gap-1.5 pt-1">${entry.tags.map(t => `<span class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[10px] text-stone-500 dark:text-stone-400">#${escapeHtml(t)}</span>`).join('')}</div>`
+          : '';
+        const imgHtml = entry.imageData
+          ? `<div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black/40"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-44 object-cover" /></div>`
+          : '';
+
+        html += `
+          <article onclick="openDetailModal('${entry.id}')" class="p-4 rounded-2xl bg-white dark:bg-paper-800/90 border border-stone-200/80 dark:border-stone-800 hover:border-amber-500/50 active:scale-[0.99] transition cursor-pointer space-y-2.5 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-stone-500 dark:text-stone-400">${escapeHtml(formatDisplayDate(entry))}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${getCategoryBadgeClasses(entry.category)}">${escapeHtml(entry.category)}</span>
+            </div>
+            <h3 class="font-serif font-semibold text-lg leading-snug text-stone-900 dark:text-stone-100">${escapeHtml(displayTitle)}</h3>
+            ${imgHtml}
+            ${previewText ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-3 whitespace-pre-line">${previewText}</p>` : ''}
+            ${tagsHtml}
+          </article>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // -------------------------------------------------------------------------
+    // KALENDER-ANSICHT
+    // -------------------------------------------------------------------------
+    function renderCalendar() {
+      const titleEl = document.getElementById('cal-month-title');
+      const gridEl = document.getElementById('cal-days-grid');
+      const listEl = document.getElementById('cal-selected-list');
+
+      titleEl.textContent = `${MONTH_NAMES_DE[calMonth]} ${calYear}`;
+
+      const firstDay = new Date(calYear, calMonth, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+
+      const monthEntries = entries.filter(e => {
+        if (e.precision === 'exact' && e.exactDate.startsWith(ymPrefix)) return true;
+        if (e.precision === 'month' && String(e.year) === String(calYear) && String(e.month).padStart(2, '0') === String(calMonth + 1).padStart(2, '0')) return true;
+        return false;
+      });
+
+      const exactByDay = {};
+      monthEntries.filter(e => e.precision === 'exact').forEach(e => {
+        const d = Number(e.exactDate.slice(8, 10));
+        exactByDay[d] = (exactByDay[d] || 0) + 1;
+      });
+
+      let cells = '';
+      for (let i = 0; i < startWeekday; i++) {
+        cells += `<div class="h-10"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const count = exactByDay[d] || 0;
+        const isSelected = calSelectedDay === d;
+        cells += `
+          <button type="button" onclick="selectCalendarDay(${d})" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-medium transition relative ${isSelected ? 'bg-amber-500 text-white font-bold' : count ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold' : 'hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'}">
+            <span>${d}</span>
+            ${count ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-amber-500'} mt-0.5"></span>` : ''}
+          </button>`;
+      }
+      gridEl.innerHTML = cells;
+
+      const approxMonthEntries = monthEntries.filter(e => e.precision === 'month');
+      const dayFiltered = calSelectedDay
+        ? monthEntries.filter(e => e.precision === 'exact' && Number(e.exactDate.slice(8, 10)) === calSelectedDay)
+        : monthEntries;
+
+      let listHtml = '';
+      if (approxMonthEntries.length && !calSelectedDay) {
+        listHtml += `<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 font-medium">Allgemeine Erinnerungen im ${MONTH_NAMES_DE[calMonth]} ${calYear}: ${approxMonthEntries.length}</div>`;
+      }
+      if (dayFiltered.length === 0) {
+        listHtml += `<p class="text-center text-xs text-stone-500 py-6">Keine Einträge für diese Auswahl.</p>`;
+      } else {
+        dayFiltered.forEach(entry => {
+          listHtml += `
+            <div onclick="openDetailModal('${entry.id}')" class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-800 cursor-pointer space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-stone-400">
+                <span>${escapeHtml(formatDisplayDate(entry))}</span>
+                <span class="text-amber-500 font-semibold">${escapeHtml(entry.category)}</span>
+              </div>
+              <p class="font-serif font-semibold text-base">${escapeHtml(entry.title || 'Eintrag')}</p>
+              <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHtml(entry.content)}</p>
+            </div>`;
+        });
+      }
+      listEl.innerHTML = listHtml;
+    }
+
+    function changeCalendarMonth(delta) {
+      calSelectedDay = null;
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      calSelectedDay = now.getDate();
+      renderCalendar();
+    }
+
+    function selectCalendarDay(day) {
+      calSelectedDay = calSelectedDay === day ? null : day;
+      renderCalendar();
+    }
+
+    // -------------------------------------------------------------------------
+    // NAVIGATION & FILTER STEUERUNG
+    // -------------------------------------------------------------------------
+    function switchView(view) {
+      currentView = view;
+      const tabC = document.getElementById('tab-chronik');
+      const tabK = document.getElementById('tab-kalender');
+      const viewC = document.getElementById('view-chronik');
+      const viewK = document.getElementById('view-kalender');
+
+      if (view === 'chronik') {
+        tabC.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm';
+        tabK.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400';
+        viewC.classList.remove('hidden');
+        viewK.classList.add('hidden');
+      } else {
+        tabK.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm';
+        tabC.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400';
+        viewK.classList.remove('hidden');
+        viewC.classList.add('hidden');
+      }
+      renderAll();
+    }
+
+    function toggleSearchBar() {
+      const box = document.getElementById('search-bar-container');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('search-input').focus();
+      }
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val;
+      document.getElementById('search-clear-btn').classList.toggle('hidden', !val);
+      renderAll();
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear-btn').classList.add('hidden');
+      renderAll();
+    }
+
+    function toggleFilterBar() {
+      document.getElementById('filter-bar-container').classList.toggle('hidden');
+    }
+
+    function toggleSortOrder() {
+      sortDescending = !sortDescending;
+      renderAll();
+    }
+
+    function selectYearFilter(year) {
+      selectedYear = year;
+      if (year !== 'Alle' && currentView === 'kalender') {
+        calYear = Number(year);
+        calSelectedDay = null;
+      }
+      renderAll();
+    }
+
+    function selectCategoryFilter(cat) {
+      selectedCategory = cat;
+      renderAll();
+    }
+
+    // -------------------------------------------------------------------------
+    // SCHNELLSTART & COMPOSER
+    // -------------------------------------------------------------------------
+    function openQuickStartModal() {
+      document.getElementById('quickstart-modal').classList.remove('hidden');
+    }
+
+    function closeQuickStartModal() {
+      document.getElementById('quickstart-modal').classList.add('hidden');
+    }
+
+    function startComposerMode(mode) {
+      closeQuickStartModal();
+      openComposerModal(null, mode);
+    }
+
+    function openComposerModal(existingEntry = null, mode = 'write') {
+      const modal = document.getElementById('composer-modal');
+      document.getElementById('ai-processing-banner').classList.add('hidden');
+
+      const photoSec = document.getElementById('photo-scanner-section');
+      const voiceSec = document.getElementById('voice-recorder-section');
+      const audioSec = document.getElementById('audio-upload-section');
+
+      photoSec.classList.toggle('hidden', mode !== 'photo' && !existingEntry);
+      voiceSec.classList.toggle('hidden', mode !== 'voice');
+      audioSec.classList.toggle('hidden', mode !== 'audio');
+
+      if (existingEntry) {
+        document.getElementById('composer-modal-title').textContent = 'Eintrag bearbeiten';
+        document.getElementById('entry-id').value = existingEntry.id;
+        document.getElementById('entry-title').value = existingEntry.title || '';
+        document.getElementById('entry-content').value = existingEntry.content || '';
+        document.getElementById('entry-category').value = existingEntry.category || 'Tagebuch';
+        document.getElementById('entry-tags').value = (existingEntry.tags || []).join(', ');
+        document.getElementById('entry-date-exact').value = existingEntry.exactDate || '2026-11-28';
+        document.getElementById('entry-time').value = existingEntry.time || '';
+        document.getElementById('entry-month-select').value = existingEntry.month || '01';
+        document.getElementById('entry-month-year').value = existingEntry.year || 2019;
+        document.getElementById('entry-only-year').value = existingEntry.year || 2019;
+        document.getElementById('entry-season-label').value = existingEntry.seasonLabel || '';
+        setDatePrecision(existingEntry.precision || 'exact');
+
+        if (existingEntry.imageData) {
+          currentImageData = existingEntry.imageData;
+          document.getElementById('image-preview-el').src = currentImageData;
+          document.getElementById('image-preview-wrapper').classList.remove('hidden');
+          document.getElementById('attach-photo-checkbox').checked = true;
+        } else {
+          clearAttachedImage();
+        }
+      } else {
+        document.getElementById('composer-modal-title').textContent = 'Neuer Eintrag';
+        document.getElementById('entry-id').value = '';
+        document.getElementById('entry-title').value = '';
+        document.getElementById('entry-content').value = '';
+        document.getElementById('entry-category').value = 'Tagebuch';
+        document.getElementById('entry-tags').value = '';
+        const todayStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('entry-date-exact').value = todayStr;
+        document.getElementById('entry-time').value = '';
+        document.getElementById('entry-month-select').value = '01';
+        document.getElementById('entry-month-year').value = 2019;
+        document.getElementById('entry-only-year').value = 2019;
+        document.getElementById('entry-season-label').value = '';
+        setDatePrecision('exact');
+        clearAttachedImage();
+        rawVoiceBackup = '';
+        document.getElementById('voice-refine-bar').classList.add('hidden');
+        document.getElementById('voice-revert-btn').classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeComposerModal() {
+      stopVoiceRecordingIfActive();
+      document.getElementById('composer-modal').classList.add('hidden');
+    }
+
+    function setDatePrecision(prec) {
+      currentPrecision = prec;
+      ['exact', 'month', 'year'].forEach(p => {
+        const btn = document.getElementById(`prec-btn-${p}`);
+        const box = document.getElementById(`date-input-${p}`);
+        if (p === prec) {
+          btn.className = 'py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs';
+          box.classList.remove('hidden');
+        } else {
+          btn.className = 'py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400';
+          box.classList.add('hidden');
+        }
+      });
+      const labels = { exact: 'Exaktes Datum', month: 'Monat & Jahr', year: 'Nur Jahr / Zeitraum' };
+      document.getElementById('date-preview-badge').textContent = labels[prec];
+    }
+
+    // -------------------------------------------------------------------------
+    // FOTO, VOLLBILD-KAMERA & TEXT-/DATUMSERKENNUNG
+    // -------------------------------------------------------------------------
+    async function openFullscreenCamera() {
+      const camModal = document.getElementById('fullscreen-camera-modal');
+      const videoEl = document.getElementById('camera-video-stream');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Kamera wird hier blockiert – bitte „Galerie / Bild“ nutzen.', 'warn');
+        document.getElementById('gallery-input').click();
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: cameraFacingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        videoEl.srcObject = cameraStream;
+        camModal.classList.remove('hidden');
+      } catch (err) {
+        showToast('Kamerazugriff nicht möglich – öffne Galerie/Kamera-Auswahl.', 'warn');
+        document.getElementById('gallery-input').click();
+      }
+    }
+
+    function switchCameraFacing() {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      stopCameraStream();
+      openFullscreenCamera();
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+    }
+
+    function closeFullscreenCamera() {
+      stopCameraStream();
+      document.getElementById('fullscreen-camera-modal').classList.add('hidden');
+    }
+
+    function captureCameraPhoto() {
+      const videoEl = document.getElementById('camera-video-stream');
+      const canvas = document.getElementById('camera-capture-canvas');
+      canvas.width = videoEl.videoWidth || 1280;
+      canvas.height = videoEl.videoHeight || 720;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      closeFullscreenCamera();
+      processSelectedImage(dataUrl);
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        compressImageDataUrl(e.target.result, 1600, 0.92, compressed => {
+          processSelectedImage(compressed);
+        });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function compressImageDataUrl(dataUrl, maxSide, quality, callback) {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        callback(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = dataUrl;
+    }
+
+    function clearAttachedImage() {
+      currentImageData = null;
+      document.getElementById('image-preview-el').src = '';
+      document.getElementById('image-preview-wrapper').classList.add('hidden');
+      document.getElementById('attach-photo-checkbox').checked = false;
+    }
+
+    async function processSelectedImage(dataUrl) {
+      currentImageData = dataUrl;
+      document.getElementById('image-preview-el').src = dataUrl;
+      document.getElementById('image-preview-wrapper').classList.remove('hidden');
+      document.getElementById('attach-photo-checkbox').checked = false;
+
+      const banner = document.getElementById('ai-processing-banner');
+      document.getElementById('ai-processing-text').textContent = 'Suche auf der gesamten Seite nach Text & Datum…';
+      banner.classList.remove('hidden');
+
+      let extractedText = '';
+      try {
+        if ('TextDetector' in window) {
+          const img = new Image();
+          img.src = dataUrl;
+          await img.decode();
+          const detector = new TextDetector();
+          const blocks = await detector.detect(img);
+          extractedText = blocks.map(b => b.rawValue).join('\n').trim();
+        }
+      } catch (e) {
+        console.warn('Lokale Texterkennung nicht verfügbar:', e);
+      }
+
+      banner.classList.add('hidden');
+
+      if (extractedText) {
+        const existingContent = document.getElementById('entry-content').value.trim();
+        document.getElementById('entry-content').value = existingContent ? existingContent + '\n\n' + extractedText : extractedText;
+        applyDetectedDateFromText(extractedText);
+        showToast('Text & Datum aus dem Bild übernommen!', 'ok');
+      } else {
+        showToast('Bild bereit – prüfe kurz Text und Datum unten.', 'info');
+      }
+    }
+
+    function applyDetectedDateFromText(text) {
+      const detected = parseGermanDateFromText(text);
+      if (!detected) return;
+      if (detected.precision === 'exact') {
+        setDatePrecision('exact');
+        document.getElementById('entry-date-exact').value = detected.exactDate;
+      } else if (detected.precision === 'month') {
+        setDatePrecision('month');
+        document.getElementById('entry-month-select').value = detected.month;
+        document.getElementById('entry-month-year').value = detected.year;
+      } else if (detected.precision === 'year') {
+        setDatePrecision('year');
+        document.getElementById('entry-only-year').value = detected.year;
+      }
+    }
+
+    function parseGermanDateFromText(text) {
+      if (!text) return null;
+      const monthMap = {
+        januar: '01', jan: '01',
+        februar: '02', feb: '02',
+        märz: '03', maerz: '03', mrz: '03',
+        april: '04', apr: '04',
+        mai: '05',
+        juni: '06', jun: '06',
+        juli: '07', jul: '07',
+        august: '08', aug: '08',
+        september: '09', sep: '09', sept: '09',
+        oktober: '10', okt: '10',
+        november: '11', nov: '11',
+        dezember: '12', dez: '12'
+      };
+
+      const numericMatches = [...text.matchAll(/\b(\d{1,2})\.\s*(\d{1,2})\.\s*(19\d{2}|20\d{2})\b/g)];
+      if (numericMatches.length > 0) {
+        const last = numericMatches[numericMatches.length - 1];
+        const d = last[1].padStart(2, '0');
+        const m = last[2].padStart(2, '0');
+        const y = last[3];
+        if (Number(m) >= 1 && Number(m) <= 12 && Number(d) >= 1 && Number(d) <= 31) {
+          return { precision: 'exact', exactDate: `${y}-${m}-${d}`, month: m, year: Number(y) };
+        }
+      }
+
+      const writtenMatches = [...text.toLowerCase().matchAll(/\b(\d{1,2})\.\s*(januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)\s+(19\d{2}|20\d{2})\b/g)];
+      if (writtenMatches.length > 0) {
+        const last = writtenMatches[writtenMatches.length - 1];
+        const d = last[1].padStart(2, '0');
+        const m = monthMap[last[2]];
+        const y = last[3];
+        return { precision: 'exact', exactDate: `${y}-${m}-${d}`, month: m, year: Number(y) };
+      }
+
+      const monthYearMatches = [...text.toLowerCase().matchAll(/\b(januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)\s+(19\d{2}|20\d{2})\b/g)];
+      if (monthYearMatches.length > 0) {
+        const last = monthYearMatches[monthYearMatches.length - 1];
+        return { precision: 'month', month: monthMap[last[1]], year: Number(last[2]) };
+      }
+
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // SPRACHEINGABE, AUDIO & FÜLLWORT-GLÄTTUNG
+    // -------------------------------------------------------------------------
+    function toggleVoiceRecording() {
+      if (isRecording) {
+        stopVoiceRecordingIfActive();
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Live-Spracherkennung wird in diesem Browser nicht unterstützt.', 'warn');
+        return;
+      }
+      speechRecognition = new SpeechRecognition();
+      speechRecognition.lang = 'de-DE';
+      speechRecognition.continuous = true;
+      speechRecognition.interimResults = true;
+
+      const baseText = document.getElementById('entry-content').value.trim();
+
+      speechRecognition.onstart = () => {
+        isRecording = true;
+        document.getElementById('voice-pulse-ring').classList.remove('hidden');
+        document.getElementById('voice-status-title').textContent = 'Hört zu… sprich einfach los';
+        document.getElementById('voice-status-sub').textContent = 'Tippe auf „Stopp“, wenn du fertig bist';
+        document.getElementById('voice-toggle-btn').textContent = 'Stopp';
+      };
+
+      speechRecognition.onresult = event => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        const combined = baseText ? `${baseText}\n${transcript.trim()}` : transcript.trim();
+        document.getElementById('entry-content').value = combined;
+        rawVoiceBackup = combined;
+        document.getElementById('voice-refine-bar').classList.remove('hidden');
+      };
+
+      speechRecognition.onerror = () => {
+        stopVoiceRecordingIfActive();
+        showToast('Sprachaufnahme beendet oder blockiert.', 'warn');
+      };
+
+      speechRecognition.onend = () => {
+        stopVoiceRecordingIfActive();
+      };
+
+      speechRecognition.start();
+    }
+
+    function stopVoiceRecordingIfActive() {
+      if (speechRecognition && isRecording) {
+        try { speechRecognition.stop(); } catch (e) {}
+      }
+      isRecording = false;
+      document.getElementById('voice-pulse-ring').classList.add('hidden');
+      document.getElementById('voice-status-title').textContent = 'Sprachaufnahme bereit';
+      document.getElementById('voice-status-sub').textContent = 'Einfach frei drauflos erzählen';
+      document.getElementById('voice-toggle-btn').textContent = 'Starten';
+    }
+
+    function handleAudioUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const existing = document.getElementById('entry-content').value.trim();
+      const note = `[Sprachnachricht: ${file.name}]\n`;
+      document.getElementById('entry-content').value = existing ? `${existing}\n\n${note}` : note;
+      showToast('Audiodatei verknüpft – Text ergänzen oder glätten.', 'ok');
+      event.target.value = '';
+    }
+
+    function refineCurrentText() {
+      const area = document.getElementById('entry-content');
+      const original = area.value.trim();
+      if (!original) {
+        showToast('Bitte zuerst etwas sprechen oder schreiben.', 'warn');
+        return;
+      }
+      if (!rawVoiceBackup) rawVoiceBackup = original;
+
+      let cleaned = original
+        .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi|sag ich mal|ich sag mal|weißte|weißt du|oder so|und so weiter|und so)\b/gi, '')
+        .replace(/\b(ja|also|naja|na ja|eigentlich)\s*,?\s+(?=(ja|also|ich|und|aber|dass|weil|wenn|es|das))/gi, '')
+        .replace(/\s+([,.!?;:])/g, '$1')
+        .replace(/([,.!?;:])([^\s\n])/g, '$1 $2')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      cleaned = cleaned.replace(/(^|[.!?]\s+|\n+)([a-zäöüß])/g, (m, sep, ch) => sep + ch.toUpperCase());
+      if (cleaned && !/[.!?…]$/.test(cleaned)) {
+        cleaned += '.';
+      }
+
+      area.value = cleaned;
+      document.getElementById('voice-refine-bar').classList.remove('hidden');
+      document.getElementById('voice-revert-btn').classList.remove('hidden');
+      showToast('Füllwörter entfernt & klar formuliert!', 'ok');
+    }
+
+    function revertRawVoiceText() {
+      if (rawVoiceBackup) {
+        document.getElementById('entry-content').value = rawVoiceBackup;
+        showToast('Originaltext wiederhergestellt.', 'info');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SPEICHERN, DETAIL & LÖSCHEN
+    // -------------------------------------------------------------------------
+    function saveCurrentEntry() {
+      const id = document.getElementById('entry-id').value;
+      const titleInput = document.getElementById('entry-title').value.trim();
+      const contentInput = document.getElementById('entry-content').value.trim();
+      const category = document.getElementById('entry-category').value;
+      const tags = document.getElementById('entry-tags').value
+        .split(',')
+        .map(t => t.trim().replace(/^#/, ''))
+        .filter(Boolean);
+
+      const attachPhoto = document.getElementById('attach-photo-checkbox').checked;
+      const finalImage = attachPhoto ? currentImageData : null;
+
+      if (!titleInput && !contentInput && !finalImage) {
+        showToast('Bitte gib einen Text oder Titel ein.', 'warn');
+        return;
+      }
+
+      let exactDate = document.getElementById('entry-date-exact').value || new Date().toISOString().slice(0, 10);
+      let time = document.getElementById('entry-time').value || '';
+      let month = '01';
+      let year = 2026;
+      let seasonLabel = '';
+
+      if (currentPrecision === 'exact') {
+        year = Number(exactDate.slice(0, 4)) || 2026;
+        month = exactDate.slice(5, 7) || '01';
+      } else if (currentPrecision === 'month') {
+        month = document.getElementById('entry-month-select').value;
+        year = Number(document.getElementById('entry-month-year').value) || 2019;
+        exactDate = '';
+        time = '';
+      } else {
+        year = Number(document.getElementById('entry-only-year').value) || 2019;
+        seasonLabel = document.getElementById('entry-season-label').value.trim();
+        month = '01';
+        exactDate = '';
+        time = '';
+      }
+
+      const autoTitle = titleInput || (contentInput ? contentInput.split('\n')[0].slice(0, 46) : 'Foto-Erinnerung');
+      const normalized = normalizeEntry({
+        id: id || undefined,
+        title: autoTitle,
+        content: contentInput,
+        category,
+        tags,
+        precision: currentPrecision,
+        exactDate,
+        time,
+        month,
+        year,
+        seasonLabel,
+        imageData: finalImage
+      });
+
+      if (id) {
+        const idx = entries.findIndex(e => e.id === id);
+        if (idx !== -1) entries[idx] = normalized;
+      } else {
+        entries.push(normalized);
+      }
+
+      saveEntriesToStorage();
+      closeComposerModal();
+      renderAll();
+      showToast('Chronologisch in deiner Lebenschronik gespeichert!', 'ok');
+    }
+
+    function openDetailModal(id) {
+      const entry = entries.find(e => e.id === id);
+      if (!entry) return;
+
+      document.getElementById('detail-meta-badge').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${getCategoryBadgeClasses(entry.category)}">${escapeHtml(entry.category)}</span>
+        <span class="text-xs text-stone-500 dark:text-stone-400">${escapeHtml(formatDisplayDate(entry))}</span>`;
+
+      document.getElementById('detail-edit-btn').onclick = () => {
+        closeDetailModal();
+        openComposerModal(entry, entry.imageData ? 'photo' : 'write');
+      };
+      document.getElementById('detail-delete-btn').onclick = () => {
+        entries = entries.filter(e => e.id !== id);
+        saveEntriesToStorage();
+        closeDetailModal();
+        renderAll();
+        showToast('Eintrag gelöscht.', 'info');
+      };
+
+      const imgBlock = entry.imageData
+        ? `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>`
+        : '';
+      const tagsBlock = entry.tags.length
+        ? `<div class="flex flex-wrap gap-1.5 pt-2">${entry.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-paper-800 text-xs text-stone-600 dark:text-stone-300">#${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+
+      document.getElementById('detail-body-scroll').innerHTML = `
+        <h2 class="font-serif font-semibold text-2xl leading-snug">${escapeHtml(entry.title || 'Erinnerung')}</h2>
+        ${imgBlock}
+        <p class="text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(entry.content)}</p>
+        ${tagsBlock}`;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function openImageLightbox(entryId) {
+      const entry = entries.find(e => e.id === entryId);
+      if (!entry || !entry.imageData) return;
+      document.getElementById('lightbox-img').src = entry.imageData;
+      document.getElementById('image-lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeImageLightbox() {
+      document.getElementById('image-lightbox-modal').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // MENÜ, IMPORT (JSON / CSV / MARKDOWN) & BACKUP-EXPORT
+    // -------------------------------------------------------------------------
+    function openMenuModal() {
+      document.getElementById('import-preview-box').classList.add('hidden');
+      document.getElementById('menu-modal').classList.remove('hidden');
+    }
+
+    function closeMenuModal() {
+      document.getElementById('menu-modal').classList.add('hidden');
+    }
+
+    function quickBackupNow() {
+      exportEntries('json');
+      showToast('Backup auf dem Handy gesichert!', 'ok');
+    }
+
+    function exportEntries(format) {
+      const sorted = [...entries].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      const dateStamp = new Date().toISOString().slice(0, 10);
+
+      if (format === 'json') {
+        triggerDownload(`dear-diary-backup-${dateStamp}.json`, JSON.stringify(sorted, null, 2), 'application/json');
+      } else if (format === 'md') {
+        const md = sorted.map(e => `## ${formatDisplayDate(e)} – ${e.title}\n**Kategorie:** ${e.category}${e.tags.length ? ' | **Tags:** ' + e.tags.join(', ') : ''}\n\n${e.content}\n`).join('\n---\n\n');
+        triggerDownload(`dear-diary-chronik-${dateStamp}.md`, md, 'text/markdown;charset=utf-8');
+      } else if (format === 'csv') {
+        const header = ['Name', 'Datum', 'Kategorie', 'Text', 'Tags'];
+        const rows = sorted.map(e => [
+          csvEscape(e.title),
+          csvEscape(formatDisplayDate(e)),
+          csvEscape(e.category),
+          csvEscape(e.content),
+          csvEscape(e.tags.join('; '))
+        ].join(','));
+        triggerDownload(`dear-diary-chronik-${dateStamp}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+      }
+    }
+
+    function downloadStandaloneHtml() {
+      saveEntriesToStorage();
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      triggerDownload('Dear-Diary-Lebenschronik.html', fullHtml, 'text/html;charset=utf-8');
+      showToast('App-Datei (Dear-Diary-Lebenschronik.html) wird gespeichert!', 'ok');
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function csvEscape(val) {
+      const s = String(val || '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const text = e.target.result || '';
+        const name = file.name.toLowerCase();
+        let parsedList = [];
+
+        if (name.endsWith('.json')) {
+          try {
+            const raw = JSON.parse(text);
+            if (Array.isArray(raw)) parsedList = raw.map(normalizeEntry);
+          } catch (err) {
+            showToast('JSON-Datei konnte nicht gelesen werden.', 'warn');
+            return;
+          }
+        } else if (name.endsWith('.csv')) {
+          parsedList = parseCsvToEntries(text);
+        } else {
+          parsedList = parseMarkdownToEntries(text, file.name);
+        }
+
+        stagedImportEntries = parsedList;
+        const previewBox = document.getElementById('import-preview-box');
+        const summaryEl = document.getElementById('import-preview-summary');
+        if (parsedList.length === 0) {
+          summaryEl.textContent = 'Keine gültigen Einträge in dieser Datei erkannt.';
+          previewBox.classList.remove('hidden');
+        } else {
+          summaryEl.textContent = `${parsedList.length} Einträge erkannt und bereit zum chronologischen Einsortieren.`;
+          previewBox.classList.remove('hidden');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function parseCsvToEntries(csvText) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { field += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(field); field = ''; }
+          else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+            if (ch === '\r') i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.trim().toLowerCase());
+      const nameIdx = headers.findIndex(h => h.includes('name') || h.includes('titel') || h.includes('title'));
+      const dateIdx = headers.findIndex(h => h.includes('datum') || h.includes('date'));
+      const textIdx = headers.findIndex(h => h.includes('text') || h.includes('inhalt') || h.includes('content') || h.includes('notiz'));
+      const catIdx = headers.findIndex(h => h.includes('kategorie') || h.includes('category') || h.includes('typ'));
+
+      return rows.slice(1).filter(r => r.some(c => c.trim())).map(cols => {
+        const title = (nameIdx >= 0 ? cols[nameIdx] : cols[0]) || 'Notion-Eintrag';
+        const rawDate = (dateIdx >= 0 ? cols[dateIdx] : '') || '';
+        const content = (textIdx >= 0 ? cols[textIdx] : cols.slice(1).join(' ')) || '';
+        const rawCat = (catIdx >= 0 ? cols[catIdx] : '') || '';
+        const detected = parseGermanDateFromText(rawDate) || parseGermanDateFromText(title + ' ' + content);
+
+        let category = 'Notiz';
+        const checkStr = (title + ' ' + rawCat).toLowerCase();
+        if (checkStr.includes('kalender')) category = 'Kalender';
+        else if (checkStr.includes('dankbar')) category = 'Dankbarkeit';
+        else if (checkStr.includes('spruch')) category = 'Spruch';
+        else if (checkStr.includes('to-do') || checkStr.includes('todo')) category = 'To-Do';
+        else if (checkStr.includes('gedanken') || checkStr.includes('diary') || checkStr.includes('tagebuch')) category = 'Tagebuch';
+
+        return normalizeEntry({
+          title,
+          content,
+          category,
+          tags: ['Notion-Import'],
+          precision: detected ? detected.precision : 'exact',
+          exactDate: detected && detected.precision === 'exact' ? detected.exactDate : '2026-11-28',
+          month: detected ? detected.month : '01',
+          year: detected ? detected.year : 2026
+        });
+      });
+    }
+
+    function parseMarkdownToEntries(mdText, fileName) {
+      const blocks = mdText.split(/\n---+\n|\n(?=##?\s+)/).map(b => b.trim()).filter(Boolean);
+      if (blocks.length === 0) return [];
+      return blocks.map(block => {
+        const lines = block.split('\n');
+        const heading = lines[0].replace(/^#+\s*/, '').trim();
+        const body = lines.slice(1).join('\n').trim();
+        const detected = parseGermanDateFromText(heading + ' ' + body);
+        return normalizeEntry({
+          title: heading || fileName.replace(/\.[^.]+$/, ''),
+          content: body || heading,
+          category: 'Notiz',
+          tags: ['Import'],
+          precision: detected ? detected.precision : 'exact',
+          exactDate: detected && detected.precision === 'exact' ? detected.exactDate : '2026-11-28',
+          month: detected ? detected.month : '01',
+          year: detected ? detected.year : 2026
+        });
+      });
+    }
+
+    function confirmImportEntries() {
+      if (!stagedImportEntries.length) return;
+      const skipDupes = document.getElementById('import-skip-duplicates').checked;
+      let added = 0;
+
+      stagedImportEntries.forEach(item => {
+        const isDuplicate = entries.some(existing =>
+          existing.title.toLowerCase() === item.title.toLowerCase() &&
+          existing.content.toLowerCase() === item.content.toLowerCase() &&
+          existing.sortKey === item.sortKey
+        );
+        if (!skipDupes || !isDuplicate) {
+          entries.push(item);
+          added++;
+        }
+      });
+
+      stagedImportEntries = [];
+      saveEntriesToStorage();
+      closeMenuModal();
+      renderAll();
+      showToast(`${added} Einträge erfolgreich importiert!`, 'ok');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
