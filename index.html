@@ -1134,18 +1134,24 @@
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('gallery-input').click();
+        showToast('Kamera wird hier nicht unterstützt – bitte „Galerie / Bild“ nutzen.', 'warn');
         return;
       }
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: cameraFacingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         videoEl.srcObject = cameraStream;
         camModal.classList.remove('hidden');
       } catch (err) {
-        document.getElementById('gallery-input').click();
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          videoEl.srcObject = cameraStream;
+          camModal.classList.remove('hidden');
+        } catch (err2) {
+          showToast('Kamerazugriff nicht freigegeben – prüfe die Kameraberechtigung im Browser.', 'warn');
+        }
       }
     }
 
