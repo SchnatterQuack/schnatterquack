@@ -192,7 +192,7 @@
           </div>
           <div>
             <p class="font-semibold text-sm">Foto / Screenshot</p>
-            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Handschrift & Screenshots als Text erfassen</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Text & Datum unverändert auslesen</p>
           </div>
         </button>
 
@@ -212,7 +212,7 @@
           </div>
           <div>
             <p class="font-semibold text-sm">Audio / Instagram</p>
-            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Sprachnachricht in Text wandeln</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Sprachnachricht in Text wandeln & glätten</p>
           </div>
         </button>
 
@@ -222,7 +222,7 @@
           </div>
           <div>
             <p class="font-semibold text-sm">Schreiben</p>
-            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Gedanken oder Termin eintippen</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Gedanken oder Termin 1:1 eintippen</p>
           </div>
         </button>
       </div>
@@ -247,15 +247,16 @@
 
         <div id="ai-processing-banner" class="hidden p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center gap-3">
           <div class="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
-          <span id="ai-processing-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">Erkenne Text & Datum…</span>
+          <span id="ai-processing-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">Lese Text & Datum aus…</span>
         </div>
 
+        <!-- Bereich A: Foto / Screenshot (ohne automatisches Umformulieren!) -->
         <div id="photo-scanner-section" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
           <div class="flex items-center gap-2.5">
             <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             <div>
-              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Handschrift, Foto oder Screenshot in Text wandeln</p>
-              <p class="text-[11px] text-stone-500 dark:text-stone-400">Liest Text & Datum aus und schreibt den Eintrag als Textform auf</p>
+              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Bild wählen</p>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">Liest erkannten Text 1:1 unverändert aus (ohne Umformulierung)</p>
             </div>
           </div>
 
@@ -281,11 +282,12 @@
             </div>
             <label class="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer">
               <input type="checkbox" id="attach-photo-checkbox" class="rounded accent-amber-500" />
-              <span>Foto zusätzlich anhängen (Standard: nur als Textform speichern)</span>
+              <span>Foto zusätzlich anhängen (Standard: nur Text speichern)</span>
             </label>
           </div>
         </div>
 
+        <!-- Bereich B: Spracheingabe (MIT "Sinnvoll formulieren") -->
         <div id="voice-recorder-section" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -306,7 +308,7 @@
           </div>
 
           <div id="voice-refine-bar" class="hidden pt-2 border-t border-rose-500/20 flex items-center justify-between gap-2">
-            <button type="button" onclick="refineCurrentText()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <button type="button" onclick="refineSpokenOrAudioText()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
               <span>Sinnvoll & klar formulieren</span>
             </button>
@@ -316,12 +318,13 @@
           </div>
         </div>
 
+        <!-- Bereich C: Audio / Instagram Sprachnachricht (MIT "Sinnvoll formulieren") -->
         <div id="audio-upload-section" class="hidden p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25 space-y-3">
           <div class="flex items-center gap-2.5">
             <svg class="w-5 h-5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
             <div>
               <p class="text-xs font-semibold">Audio- oder Instagram-Sprachnachricht</p>
-              <p class="text-[11px] text-stone-500 dark:text-stone-400">Audiodatei wählen, transkribieren & glätten</p>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">Audiodatei wählen & gesprochenen Text glätten</p>
             </div>
           </div>
           <input type="file" id="audio-file-input" accept="audio/*,video/mp4" class="hidden" onchange="handleAudioUpload(event)" />
@@ -329,8 +332,8 @@
             <button type="button" onclick="document.getElementById('audio-file-input').click()" class="flex-1 py-2.5 px-3 rounded-xl bg-purple-600 text-white text-xs font-semibold active:scale-95 transition">
               Audiodatei auswählen
             </button>
-            <button type="button" onclick="refineCurrentText()" class="py-2.5 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold active:scale-95 transition">
-              Text glätten
+            <button type="button" onclick="refineSpokenOrAudioText()" class="py-2.5 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold active:scale-95 transition">
+              Sinnvoll formulieren
             </button>
           </div>
         </div>
@@ -342,13 +345,14 @@
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">Erkannter Text in Textform (bearbeitbar)</label>
-            <button type="button" onclick="refineCurrentText()" class="text-[11px] font-semibold text-amber-500 hover:underline flex items-center gap-1">
+            <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">Text / Inhalt</label>
+            <!-- Button "Sinnvoll formulieren" wird NUR bei Reden/Audio eingeblendet, NICHT bei Schreiben oder Foto -->
+            <button type="button" id="inline-refine-btn" onclick="refineSpokenOrAudioText()" class="hidden text-[11px] font-semibold text-amber-500 hover:underline flex items-center gap-1">
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
               <span>Sinnvoll formulieren</span>
             </button>
           </div>
-          <textarea id="entry-content" rows="5" placeholder="Erkannter Text aus Handschrift oder Screenshot erscheint hier in Textform…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
+          <textarea id="entry-content" rows="5" placeholder="Hier steht dein Text (bei Fotos 1:1 ausgelesen, beim Schreiben unverändert)…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-paper-800/80 border border-stone-200/70 dark:border-stone-700/70 space-y-2.5">
@@ -524,7 +528,7 @@
   <!-- VOLLBILD-KAMERA -->
   <div id="fullscreen-camera-modal" class="hidden fixed inset-0 z-[100] w-screen h-[100dvh] bg-black flex flex-col justify-between">
     <div class="p-4 flex items-center justify-between z-10 bg-gradient-to-b from-black/80 to-transparent">
-      <span class="text-white text-sm font-semibold">Handschrift, Seite oder Screenshot aufnehmen</span>
+      <span class="text-white text-sm font-semibold">Seite oder Screenshot fotografieren</span>
       <div class="flex items-center gap-2">
         <button type="button" onclick="switchCameraFacing()" class="p-2.5 rounded-full bg-white/15 text-white" aria-label="Kamera wechseln">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -648,6 +652,7 @@
     let calSelectedDay = null;
     let currentPrecision = 'exact';
     let currentImageData = null;
+    let currentComposerMode = 'write';
     let rawVoiceBackup = '';
     let speechRecognition = null;
     let isRecording = false;
@@ -1045,11 +1050,16 @@
     }
 
     function openComposerModal(existingEntry = null, mode = 'write') {
+      currentComposerMode = mode;
       const modal = document.getElementById('composer-modal');
       document.getElementById('ai-processing-banner').classList.add('hidden');
       document.getElementById('photo-scanner-section').classList.toggle('hidden', mode !== 'photo' && !existingEntry);
       document.getElementById('voice-recorder-section').classList.toggle('hidden', mode !== 'voice');
       document.getElementById('audio-upload-section').classList.toggle('hidden', mode !== 'audio');
+
+      // "Sinnvoll formulieren" NUR bei gesprochener Sprache ("voice") oder Audio ("audio") anzeigen – NICHT bei Text ("write") oder Foto ("photo")!
+      const inlineRefineBtn = document.getElementById('inline-refine-btn');
+      inlineRefineBtn.classList.toggle('hidden', mode !== 'voice' && mode !== 'audio');
 
       if (existingEntry) {
         document.getElementById('composer-modal-title').textContent = 'Eintrag bearbeiten';
@@ -1118,7 +1128,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // KONTRAST-VORVERARBEITUNG + TESSERACT OCR + TEXTDETECTOR FÜR HANDSCHRIFT & SCREENSHOTS
+    // FOTO / SCREENSHOT: 1:1 TEXTAUSLESE OHNE UMFORMULIERUNG & OHNE KAUDERWELSCH
     // -------------------------------------------------------------------------
     async function openFullscreenCamera() {
       const camModal = document.getElementById('fullscreen-camera-modal');
@@ -1212,7 +1222,6 @@
           ctx.drawImage(img, 0, 0, w, h);
           const imageData = ctx.getImageData(0, 0, w, h);
           const data = imageData.data;
-          // Graustufen + Kontrastanhebung (hilft bei kariertem/liniertem Notizbuchpapier)
           for (let i = 0; i < data.length; i += 4) {
             const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
             const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 135));
@@ -1251,18 +1260,20 @@
         } catch (e) {}
       }
 
-      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+      if (!combined && window.Tesseract && typeof window.Tesseract.recognize === 'function') {
         try {
           const res = await window.Tesseract.recognize(enhancedUrl, 'deu', {
             logger: m => {
               if (m && m.status === 'recognizing text') {
                 const pct = Math.round((m.progress || 0) * 100);
-                document.getElementById('ai-processing-text').textContent = `Lese Handschrift & Text aus (${pct} %)…`;
+                document.getElementById('ai-processing-text').textContent = `Lese Text aus dem Bild (${pct} %)…`;
               }
             }
           });
+          const confidence = res && res.data && typeof res.data.confidence === 'number' ? res.data.confidence : 0;
           const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
-          if (ocrText.length > combined.length) {
+          // Nur übernehmen, wenn Tesseract eine verwertbare Erkennungssicherheit hat (kein Kauderwelsch)
+          if (ocrText && confidence >= 45) {
             combined = ocrText;
           }
         } catch (e) {}
@@ -1271,106 +1282,54 @@
       return combined;
     }
 
-    function reformulateIntoTextForm(rawText, detectedDate) {
-      const dateLabel = detectedDate ? formatDetectedDateLabel(detectedDate) : getCurrentComposerDateLabel();
-      if (!rawText) {
-        return `Eintrag vom ${dateLabel}: `;
-      }
-
-      const rawLines = rawText
+    // Bereinigt nur offensichtliche OCR-Artefakte, formuliert den Text aber NICHT um!
+    function cleanRawOcrLines(rawText) {
+      if (!rawText) return '';
+      return rawText
         .split(/\r?\n/)
-        .map(l => l.replace(/[|_=~^`]+/g, ' ').trim())
-        .filter(l => l.replace(/[^a-zA-ZäöüÄÖÜß0-9]/g, '').length >= 2);
-
-      const filteredLines = rawLines.filter(line =>
-        !/^\s*(?:mo|di|mi|do|fr|sa|so|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)?[,.]?\s*\d{1,2}\.\s*(?:\d{1,2}\.|januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)\s*(?:19\d{2}|20\d{2})?\s*$/i.test(line)
-      );
-
-      const source = filteredLines.length > 0 ? filteredLines : rawLines;
-      const sentences = source.map(line => {
-        let s = line
-          .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi)\b/gi, '')
-          .replace(/\s{2,}/g, ' ')
-          .replace(/\s+([,.!?;:])/g, '$1')
-          .replace(/([,.!?;:])([^\s\n])/g, '$1 $2')
-          .trim();
-        if (!s) return '';
-        s = s.charAt(0).toUpperCase() + s.slice(1);
-        if (!/[.!?…:]$/.test(s) && !/^[•\-*]/.test(s)) s += '.';
-        return s;
-      }).filter(Boolean);
-
-      const textBody = sentences.join('\n');
-      return detectedDate ? `Eintrag vom ${dateLabel}:\n${textBody}` : textBody;
-    }
-
-    function formatDetectedDateLabel(detected) {
-      if (!detected) return '';
-      if (detected.precision === 'exact' && detected.exactDate) {
-        const [y, m, d] = detected.exactDate.split('-');
-        return `${Number(d)}. ${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
-      }
-      if (detected.precision === 'month') {
-        return `${MONTH_NAMES_DE[Number(detected.month) - 1] || detected.month} ${detected.year}`;
-      }
-      if (detected.precision === 'year') {
-        return `${detected.year}`;
-      }
-      return '';
-    }
-
-    function getCurrentComposerDateLabel() {
-      if (currentPrecision === 'exact') {
-        const val = document.getElementById('entry-date-exact').value;
-        if (val) {
-          const [y, m, d] = val.split('-');
-          return `${Number(d)}. ${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
-        }
-      } else if (currentPrecision === 'month') {
-        const m = document.getElementById('entry-month-select').value;
-        const y = document.getElementById('entry-month-year').value;
-        return `${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
-      } else if (currentPrecision === 'year') {
-        return document.getElementById('entry-only-year').value || '2026';
-      }
-      return new Date().toLocaleDateString('de-DE');
+        .map(line => line.replace(/[|_=~^`\\]+/g, ' ').replace(/\s{2,}/g, ' ').trim())
+        .filter(line => {
+          const letters = (line.match(/[a-zA-ZäöüÄÖÜß]/g) || []).length;
+          return letters >= 3;
+        })
+        .join('\n')
+        .trim();
     }
 
     async function processSelectedImage(dataUrl) {
       currentImageData = dataUrl;
       document.getElementById('image-preview-el').src = dataUrl;
       document.getElementById('image-preview-wrapper').classList.remove('hidden');
-      // Standardmäßig nur als Textform speichern, kein Foto-Anhang
       document.getElementById('attach-photo-checkbox').checked = false;
 
       const banner = document.getElementById('ai-processing-banner');
-      document.getElementById('ai-processing-text').textContent = 'Lese Handschrift / Screenshot aus & wandle in Textform um…';
+      document.getElementById('ai-processing-text').textContent = 'Lese Text & Datum 1:1 aus dem Bild aus…';
       banner.classList.remove('hidden');
 
-      const extractedText = await extractTextFromImage(dataUrl);
+      const rawExtracted = await extractTextFromImage(dataUrl);
       banner.classList.add('hidden');
 
-      const detectedDate = extractedText ? parseGermanDateFromText(extractedText) : null;
+      const detectedDate = rawExtracted ? parseGermanDateFromText(rawExtracted) : null;
       if (detectedDate) {
         applyDetectedDate(detectedDate);
       }
 
-      const textForm = reformulateIntoTextForm(extractedText, detectedDate);
-      const existingContent = document.getElementById('entry-content').value.trim();
+      const verbatimText = cleanRawOcrLines(rawExtracted);
       const contentEl = document.getElementById('entry-content');
-      contentEl.value = existingContent ? `${existingContent}\n\n${textForm}` : textForm;
 
-      if (!document.getElementById('entry-title').value.trim()) {
-        const lines = textForm.split('\n').filter(Boolean);
-        const headline = lines.length > 1 ? lines[lines.length - 1] : lines[0];
-        document.getElementById('entry-title').value = (headline || 'Tagebuch-Eintrag').slice(0, 44);
-      }
-
-      contentEl.focus();
-      if (extractedText) {
-        showToast('Text & Datum erkannt und in Textform aufgeschrieben!', 'ok');
+      if (verbatimText) {
+        const existingContent = contentEl.value.trim();
+        contentEl.value = existingContent ? `${existingContent}\n\n${verbatimText}` : verbatimText;
+        if (!document.getElementById('entry-title').value.trim()) {
+          const firstLine = verbatimText.split('\n')[0] || '';
+          if (firstLine.length >= 3) {
+            document.getElementById('entry-title').value = firstLine.slice(0, 44);
+          }
+        }
+        showToast(detectedDate ? 'Datum & Text 1:1 übernommen!' : 'Text 1:1 aus dem Bild übernommen!', 'ok');
       } else {
-        showToast('Handschrift schwer lesbar – bitte Text unten kurz prüfen/ergänzen.', 'warn');
+        contentEl.focus();
+        showToast('Handschrift nicht eindeutig lesbar – bitte Text unten selbst eintragen.', 'warn');
       }
     }
 
@@ -1429,6 +1388,9 @@
       return null;
     }
 
+    // -------------------------------------------------------------------------
+    // SPRACHEINGABE & AUDIO: HIER WIRD "SINNVOLL FORMULIEREN" ANGEWENDET
+    // -------------------------------------------------------------------------
     function toggleVoiceRecording() {
       if (isRecording) { stopVoiceRecordingIfActive(); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1441,6 +1403,8 @@
       speechRecognition.onstart = () => {
         isRecording = true;
         document.getElementById('voice-pulse-ring').classList.remove('hidden');
+        document.getElementById('voice-status-title').textContent = 'Hört zu… sprich einfach los';
+        document.getElementById('voice-status-sub').textContent = 'Tippe auf „Stopp“, wenn du fertig bist';
         document.getElementById('voice-toggle-btn').textContent = 'Stopp';
       };
       speechRecognition.onresult = event => {
@@ -1461,6 +1425,8 @@
       }
       isRecording = false;
       document.getElementById('voice-pulse-ring').classList.add('hidden');
+      document.getElementById('voice-status-title').textContent = 'Sprachaufnahme bereit';
+      document.getElementById('voice-status-sub').textContent = 'Einfach frei drauflos erzählen';
       document.getElementById('voice-toggle-btn').textContent = 'Starten';
     }
 
@@ -1473,32 +1439,44 @@
       event.target.value = '';
     }
 
-    function refineCurrentText() {
+    function refineSpokenOrAudioText() {
+      // Nur für gesprochene Sprache ("voice") oder Audio ("audio") ausführen
+      if (currentComposerMode !== 'voice' && currentComposerMode !== 'audio') {
+        return;
+      }
       const area = document.getElementById('entry-content');
       const original = area.value.trim();
-      if (!original) return;
+      if (!original) {
+        showToast('Bitte zuerst etwas einsprechen.', 'warn');
+        return;
+      }
       if (!rawVoiceBackup) rawVoiceBackup = original;
       let cleaned = original
-        .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi)\b/gi, '')
+        .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi|sag ich mal|ich sag mal|weißte|weißt du|oder so|und so weiter|und so)\b/gi, '')
+        .replace(/\b(ja|also|naja|na ja|eigentlich)\s*,?\s+(?=(ja|also|ich|und|aber|dass|weil|wenn|es|das))/gi, '')
         .replace(/\s{2,}/g, ' ')
         .replace(/\s+([,.!?;:])/g, '$1')
+        .replace(/([,.!?;:])([^\s\n])/g, '$1 $2')
         .trim();
       cleaned = cleaned.replace(/(^|[.!?]\s+|\n+)([a-zäöüß])/g, (m, sep, ch) => sep + ch.toUpperCase());
       if (cleaned && !/[.!?…]$/.test(cleaned)) cleaned += '.';
       area.value = cleaned;
       document.getElementById('voice-refine-bar').classList.remove('hidden');
       document.getElementById('voice-revert-btn').classList.remove('hidden');
-      showToast('Text sinnvoll formuliert!', 'ok');
+      showToast('Gesprochenen Text sinnvoll & klar formuliert!', 'ok');
     }
 
     function revertRawVoiceText() {
-      if (rawVoiceBackup) document.getElementById('entry-content').value = rawVoiceBackup;
+      if (rawVoiceBackup) {
+        document.getElementById('entry-content').value = rawVoiceBackup;
+        showToast('Originalaufnahme wiederhergestellt.', 'info');
+      }
     }
 
     function saveCurrentEntry() {
       const id = document.getElementById('entry-id').value;
       const titleInput = document.getElementById('entry-title').value.trim();
-      let contentInput = document.getElementById('entry-content').value.trim();
+      const contentInput = document.getElementById('entry-content').value.trim();
       const category = document.getElementById('entry-category').value;
       const tags = document.getElementById('entry-tags').value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean);
 
@@ -1529,7 +1507,7 @@
         month = '01'; exactDate = ''; time = '';
       }
 
-      const autoTitle = titleInput || (contentInput ? contentInput.split('\n').pop().slice(0, 46) : 'Tagebuch-Eintrag');
+      const autoTitle = titleInput || (contentInput ? contentInput.split('\n')[0].slice(0, 46) : 'Tagebuch-Eintrag');
       const normalized = normalizeEntry({
         id: id || undefined,
         title: autoTitle,
