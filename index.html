@@ -14,6 +14,7 @@
   <link id="pwa-icon-link" rel="icon" type="image/svg+xml" />
   <link id="pwa-apple-icon" rel="apple-touch-icon" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
@@ -45,29 +46,20 @@
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.7; }
       70% { transform: scale(1.2); opacity: 0; }
       100% { transform: scale(1.2); opacity: 0; }
     }
-    .recording-ring {
-      animation: pulseRing 1.5s infinite;
-    }
+    .recording-ring { animation: pulseRing 1.5s infinite; }
   </style>
 </head>
 <body class="bg-paper-50 text-stone-900 dark:bg-paper-950 dark:text-stone-100 font-sans antialiased min-h-[100dvh] flex flex-col">
 
-  <!-- Haupt-Container -->
   <div id="app-shell" class="w-full max-w-md mx-auto flex-1 flex flex-col bg-paper-50 dark:bg-paper-900 min-h-[100dvh] relative border-x border-stone-200/70 dark:border-stone-800/70">
 
-    <!-- Header -->
     <header class="sticky top-0 z-30 bg-paper-50/95 dark:bg-paper-900/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-4 pt-3 pb-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -84,33 +76,27 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <!-- App installieren Button (erscheint automatisch, sobald Browser Installation erlaubt) -->
           <button type="button" id="header-install-btn" onclick="triggerPwaInstall()" title="Als echte App installieren" aria-label="Als App installieren" class="hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition text-[11px] font-semibold shadow-xs">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
             <span>Installieren</span>
           </button>
-          <!-- Ein-Tipp-Schnell-Backup -->
           <button type="button" onclick="quickBackupNow()" title="Schnell-Backup sichern" aria-label="Schnell-Backup sichern" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition text-[11px] font-semibold">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
             <span>Backup</span>
           </button>
-          <!-- Suche ein/aus -->
           <button type="button" onclick="toggleSearchBar()" aria-label="Suchen" class="p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
-          <!-- Filter & Sortierung -->
           <button type="button" onclick="toggleFilterBar()" aria-label="Filter" class="relative p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="21" y2="21"/><line x1="4" x2="20" y1="14" y2="14"/><line x1="4" x2="20" y1="7" y2="7"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="14" r="2"/><circle cx="8" cy="21" r="2"/></svg>
             <span id="filter-active-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
           </button>
-          <!-- Drei-Punkte-Menü -->
           <button type="button" onclick="openMenuModal()" aria-label="Menü" class="p-2.5 rounded-xl bg-stone-200/70 dark:bg-paper-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300/70 dark:hover:bg-stone-700 transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Ausklappbare Suchleiste -->
       <div id="search-bar-container" class="hidden mt-2.5">
         <div class="relative flex items-center">
           <svg class="w-4 h-4 text-stone-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -121,7 +107,6 @@
         </div>
       </div>
 
-      <!-- Ausklappbare Filterleiste -->
       <div id="filter-bar-container" class="hidden mt-2.5 space-y-2 pt-2 border-t border-stone-200/70 dark:border-stone-800">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Sortierung</span>
@@ -133,7 +118,6 @@
         <div id="category-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <!-- Ansichtswechsel + Jahres-Zeitsprung -->
       <div class="mt-2.5 flex items-center gap-2">
         <div class="inline-flex p-0.5 rounded-xl bg-stone-200/80 dark:bg-paper-800 shrink-0">
           <button type="button" id="tab-chronik" onclick="switchView('chronik')" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm">
@@ -147,12 +131,8 @@
       </div>
     </header>
 
-    <!-- Hauptbereich -->
     <main id="main-scroll-area" class="flex-1 px-4 pt-3 pb-28 space-y-5">
-      <!-- Chronik-Ansicht -->
       <div id="view-chronik" class="space-y-5"></div>
-
-      <!-- Kalender-Ansicht -->
       <div id="view-kalender" class="hidden space-y-4">
         <div class="rounded-2xl bg-white dark:bg-paper-800/90 border border-stone-200/80 dark:border-stone-800 p-3.5">
           <div class="flex items-center justify-between mb-3">
@@ -178,7 +158,6 @@
       </div>
     </main>
 
-    <!-- Schwebender "+ Eintrag"-Button unten in der Mitte -->
     <div class="fixed bottom-5 left-0 right-0 z-30 pointer-events-none flex justify-center px-4">
       <button type="button" onclick="openQuickStartModal()" class="pointer-events-auto inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-sm shadow-lg shadow-orange-950/40 active:scale-95 transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
@@ -187,15 +166,12 @@
     </div>
   </div>
 
-  <!-- Toast-Benachrichtigung -->
   <div id="toast-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 transition">
     <span id="toast-icon" class="shrink-0"></span>
     <span id="toast-text" class="flex-1 leading-snug"></span>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 1: 4-WEGE-SCHNELLSTART                                            -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 1: SCHNELLSTART -->
   <div id="quickstart-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeQuickStartModal()">
     <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 p-5 pb-8 space-y-4">
       <div class="w-10 h-1 rounded-full bg-stone-300 dark:bg-stone-700 mx-auto"></div>
@@ -210,18 +186,16 @@
       </div>
 
       <div class="grid grid-cols-2 gap-3">
-        <!-- 1. Foto / Screenshot -->
         <button type="button" onclick="startComposerMode('photo')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
           <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
           </div>
           <div>
             <p class="font-semibold text-sm">Foto / Screenshot</p>
-            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Text & Datum automatisch auslesen</p>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">Handschrift & Screenshots als Text erfassen</p>
           </div>
         </button>
 
-        <!-- 2. Reden -->
         <button type="button" onclick="startComposerMode('voice')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
           <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
@@ -232,7 +206,6 @@
           </div>
         </button>
 
-        <!-- 3. Audio / Instagram -->
         <button type="button" onclick="startComposerMode('audio')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
           <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
@@ -243,7 +216,6 @@
           </div>
         </button>
 
-        <!-- 4. Schreiben -->
         <button type="button" onclick="startComposerMode('write')" class="p-4 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700/80 text-left hover:border-amber-500 active:scale-[0.98] transition space-y-2">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
@@ -257,12 +229,9 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 2: EINTRAG ERSTELLEN / BEARBEITEN                                 -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 2: COMPOSER -->
   <div id="composer-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeComposerModal()">
     <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[92dvh] flex flex-col">
-      <!-- Modal Kopf -->
       <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 shrink-0">
         <div class="w-10 h-1 rounded-full bg-stone-300 dark:bg-stone-700 mx-auto mb-2.5"></div>
         <div class="flex items-center justify-between">
@@ -273,23 +242,20 @@
         </div>
       </div>
 
-      <!-- Scrollbarer Formular-Inhalt -->
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         <input type="hidden" id="entry-id" value="" />
 
-        <!-- KI-Status-Leiste -->
         <div id="ai-processing-banner" class="hidden p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center gap-3">
           <div class="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
-          <span id="ai-processing-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">KI liest Text & Datum aus…</span>
+          <span id="ai-processing-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">Erkenne Text & Datum…</span>
         </div>
 
-        <!-- Bereich A: Foto / Screenshot Scan -->
         <div id="photo-scanner-section" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
           <div class="flex items-center gap-2.5">
             <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             <div>
-              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Screenshot wählen</p>
-              <p class="text-[11px] text-stone-500 dark:text-stone-400">KI wandelt Handschrift & Bild in Text um und erkennt das Datum</p>
+              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Handschrift, Foto oder Screenshot in Text wandeln</p>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">Liest Text & Datum aus und schreibt den Eintrag als Textform auf</p>
             </div>
           </div>
 
@@ -308,19 +274,18 @@
 
           <div id="image-preview-wrapper" class="hidden space-y-2 pt-1">
             <div class="relative rounded-xl overflow-hidden border border-stone-300 dark:border-stone-700 bg-black">
-              <img id="image-preview-el" src="" alt="Vorschau" class="w-full max-h-48 object-contain mx-auto" />
+              <img id="image-preview-el" src="" alt="Vorschau" class="w-full max-h-40 object-contain mx-auto" />
               <button type="button" onclick="clearAttachedImage()" class="absolute top-2 right-2 p-1.5 rounded-full bg-black/75 text-white">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <label class="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer">
               <input type="checkbox" id="attach-photo-checkbox" class="rounded accent-amber-500" />
-              <span>Foto zusätzlich anhängen (Standard: nur erkannten Text speichern)</span>
+              <span>Foto zusätzlich anhängen (Standard: nur als Textform speichern)</span>
             </label>
           </div>
         </div>
 
-        <!-- Bereich B: Spracheingabe -->
         <div id="voice-recorder-section" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -351,7 +316,6 @@
           </div>
         </div>
 
-        <!-- Bereich C: Audio / Instagram Sprachnachricht -->
         <div id="audio-upload-section" class="hidden p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25 space-y-3">
           <div class="flex items-center gap-2.5">
             <svg class="w-5 h-5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
@@ -371,25 +335,22 @@
           </div>
         </div>
 
-        <!-- Titel -->
         <div>
           <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Titel (optional)</label>
           <input type="text" id="entry-title" placeholder="Wird bei Bedarf automatisch ergänzt…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
         </div>
 
-        <!-- Haupttext -->
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">Gedanken / Text / Inhalt</label>
+            <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">Erkannter Text in Textform (bearbeitbar)</label>
             <button type="button" onclick="refineCurrentText()" class="text-[11px] font-semibold text-amber-500 hover:underline flex items-center gap-1">
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
-              <span>Füllwörter glätten</span>
+              <span>Sinnvoll formulieren</span>
             </button>
           </div>
-          <textarea id="entry-content" rows="5" placeholder="Schreibe oder sprich deine Gedanken, Termine, Sprüche oder Erinnerungen…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
+          <textarea id="entry-content" rows="5" placeholder="Erkannter Text aus Handschrift oder Screenshot erscheint hier in Textform…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
-        <!-- Flexibles Datum / Zeitraum -->
         <div class="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-paper-800/80 border border-stone-200/70 dark:border-stone-700/70 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-stone-700 dark:text-stone-200">Zeitpunkt & Genauigkeit</span>
@@ -408,13 +369,11 @@
             </button>
           </div>
 
-          <!-- Exaktes Datum -->
           <div id="date-input-exact" class="grid grid-cols-3 gap-2">
             <input type="date" id="entry-date-exact" class="col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
             <input type="time" id="entry-time" placeholder="Uhrzeit" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
           </div>
 
-          <!-- Monat & Jahr (z. B. Januar 2019) -->
           <div id="date-input-month" class="hidden grid grid-cols-2 gap-2">
             <select id="entry-month-select" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500">
               <option value="01">Januar</option>
@@ -433,14 +392,12 @@
             <input type="number" id="entry-month-year" min="1950" max="2100" value="2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
           </div>
 
-          <!-- Nur Jahr / Zeitraum -->
           <div id="date-input-year" class="hidden grid grid-cols-2 gap-2">
             <input type="number" id="entry-only-year" min="1950" max="2100" value="2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
             <input type="text" id="entry-season-label" placeholder="z. B. Sommer 2019" class="px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-amber-500" />
           </div>
         </div>
 
-        <!-- Kategorie & Schlagwörter -->
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Kategorie</label>
@@ -460,18 +417,15 @@
         </div>
       </div>
 
-      <!-- Modal Fußzeile -->
       <div class="p-4 border-t border-stone-200/80 dark:border-stone-800 shrink-0">
         <button type="button" onclick="saveCurrentEntry()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-sm shadow-md active:scale-[0.99] transition">
-          Chronologisch speichern
+          Als Text chronologisch speichern
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 3: EINTRAG DETAILANSICHT                                          -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 3: DETAIL -->
   <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeDetailModal()">
     <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[90dvh] flex flex-col">
       <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between shrink-0">
@@ -492,9 +446,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 4: MENÜ, APP-INSTALLATION, NOTION-IMPORT & BACKUP                 -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 4: MENÜ -->
   <div id="menu-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeMenuModal()">
     <div class="w-full max-w-md bg-paper-50 dark:bg-paper-900 rounded-t-3xl border-t border-stone-200 dark:border-stone-800 max-h-[90dvh] flex flex-col">
       <div class="px-5 pt-3 pb-3 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between shrink-0">
@@ -505,28 +457,23 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- App direkt installieren (PWA / WebAPK) -->
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-600/10 border border-amber-500/35 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-sm font-semibold text-amber-600 dark:text-amber-300">Als echte App installieren</p>
-              <p id="install-status-desc" class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-0.5">
-                Installiert „Dear Diary“ als eigenständige App mit eigenem Icon auf deinem Handy (ohne Browserleiste).
-              </p>
-            </div>
+          <div>
+            <p class="text-sm font-semibold text-amber-600 dark:text-amber-300">Als echte App installieren</p>
+            <p id="install-status-desc" class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-0.5">
+              Installiert „Dear Diary“ als eigenständige App mit eigenem Icon auf deinem Handy.
+            </p>
           </div>
           <button type="button" id="menu-install-btn" onclick="triggerPwaInstall()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold text-xs shadow-sm active:scale-[0.99] transition">
             Jetzt als App installieren
           </button>
           <div id="install-manual-hint" class="hidden p-2.5 rounded-xl bg-black/20 text-[11px] text-stone-600 dark:text-stone-300 leading-relaxed space-y-1">
-            <p class="font-semibold text-amber-500">Falls der direkte Button im lokalen Datei-Modus gesperrt ist:</p>
+            <p class="font-semibold text-amber-500">Falls der direkte Button nicht sofort auslöst:</p>
             <p>• <strong>Android (Chrome):</strong> Tippe oben rechts auf <strong>⋮ → „App installieren“</strong> oder <strong>„Zum Startbildschirm hinzufügen“</strong>.</p>
             <p>• <strong>iPhone (Safari):</strong> Tippe unten auf <strong>Teilen → „Zum Home-Bildschirm“</strong>.</p>
-            <p>• <strong>Tipp:</strong> Bei einer lokalen Datei (<code>file://</code>) erlaubt Android oft nur eine Verknüpfung; über eine <code>https://</code>-Adresse (z. B. GitHub Pages / Netlify) wird sie als volle WebAPK-App installiert.</p>
           </div>
         </div>
 
-        <!-- Darstellung -->
         <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold">Erscheinungsbild</p>
@@ -537,18 +484,12 @@
           </button>
         </div>
 
-        <!-- Notion / CSV / Markdown / JSON Import -->
         <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 space-y-2.5">
           <p class="text-sm font-semibold">Notion & Dateien importieren</p>
-          <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-            Lade exportierte Notion-Tabellen (.csv), Markdown-Notizen (.md) oder JSON-Backups hoch. Deutsche Daten (inklusive „Januar 2019“) werden automatisch erkannt.
-          </p>
           <input type="file" id="import-file-input" accept=".csv,.md,.markdown,.json,.txt" class="hidden" onchange="handleImportFile(event)" />
           <button type="button" onclick="document.getElementById('import-file-input').click()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 font-semibold text-xs">
             JSON-Backup / Notion CSV / MD wählen
           </button>
-
-          <!-- Import-Vorschau -->
           <div id="import-preview-box" class="hidden pt-2 border-t border-stone-200 dark:border-stone-700 space-y-2">
             <p id="import-preview-summary" class="text-xs font-semibold text-emerald-500"></p>
             <label class="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
@@ -561,42 +502,29 @@
           </div>
         </div>
 
-        <!-- Export & Sicherung -->
         <div class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200/80 dark:border-stone-700 space-y-2.5">
           <p class="text-sm font-semibold">Daten sichern & exportieren</p>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="exportEntries('json')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
-              JSON-Backup
-            </button>
-            <button type="button" onclick="exportEntries('md')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
-              Markdown
-            </button>
-            <button type="button" onclick="exportEntries('csv')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">
-              CSV-Tabelle
-            </button>
+            <button type="button" onclick="exportEntries('json')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">JSON-Backup</button>
+            <button type="button" onclick="exportEntries('md')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">Markdown</button>
+            <button type="button" onclick="exportEntries('csv')" class="py-2.5 px-2 rounded-xl bg-stone-100 dark:bg-stone-700 text-xs font-semibold">CSV-Tabelle</button>
           </div>
         </div>
 
-        <!-- Komplette App als HTML-Datei sichern -->
         <div class="p-3.5 rounded-2xl bg-stone-100 dark:bg-paper-800/80 border border-stone-200 dark:border-stone-700 space-y-2">
           <p class="text-sm font-semibold">App-Datei sichern (.html)</p>
-          <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-            Speichert die komplette App inklusive aller Einträge als HTML-Sicherung.
-          </p>
           <button type="button" onclick="downloadStandaloneHtml()" class="w-full py-2.5 px-4 rounded-xl bg-stone-800 dark:bg-stone-700 text-white font-semibold text-xs">
-            Dear-Diary-Lebenschronik.html speichern
+            index.html / App sichern
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- VOLLBILD-KAMERA OVERLAY                                                 -->
-  <!-- ======================================================================= -->
+  <!-- VOLLBILD-KAMERA -->
   <div id="fullscreen-camera-modal" class="hidden fixed inset-0 z-[100] w-screen h-[100dvh] bg-black flex flex-col justify-between">
     <div class="p-4 flex items-center justify-between z-10 bg-gradient-to-b from-black/80 to-transparent">
-      <span class="text-white text-sm font-semibold">Kalender oder Seite fotografieren</span>
+      <span class="text-white text-sm font-semibold">Handschrift, Seite oder Screenshot aufnehmen</span>
       <div class="flex items-center gap-2">
         <button type="button" onclick="switchCameraFacing()" class="p-2.5 rounded-full bg-white/15 text-white" aria-label="Kamera wechseln">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -606,10 +534,8 @@
         </button>
       </div>
     </div>
-
     <video id="camera-video-stream" autoplay playsinline class="w-full h-full object-cover absolute inset-0"></video>
     <canvas id="camera-capture-canvas" class="hidden"></canvas>
-
     <div class="p-6 pb-10 flex items-center justify-center z-10 bg-gradient-to-t from-black/80 to-transparent">
       <button type="button" onclick="captureCameraPhoto()" aria-label="Foto aufnehmen" class="w-18 h-18 rounded-full border-4 border-white bg-white/25 p-1.5 active:scale-90 transition">
         <span class="block w-14 h-14 rounded-full bg-white"></span>
@@ -617,9 +543,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- VOLLBILD-FOTO-LIGHTBOX                                                  -->
-  <!-- ======================================================================= -->
+  <!-- LIGHTBOX -->
   <div id="image-lightbox-modal" class="hidden fixed inset-0 z-[110] w-screen h-[100dvh] bg-black/95 flex flex-col justify-between" onclick="if(event.target===this) closeImageLightbox()">
     <div class="p-4 flex justify-end">
       <button type="button" onclick="closeImageLightbox()" class="p-2.5 rounded-full bg-white/15 text-white">
@@ -634,103 +558,49 @@
     const STORAGE_KEY = 'dear_diary_entries_v1';
     const BACKUP_KEY = 'dear_diary_entries_backup_v1';
     const THEME_KEY = 'dear_diary_theme_v1';
-
     let deferredInstallPrompt = null;
 
-    // -------------------------------------------------------------------------
-    // PWA MANIFEST, ICON & SERVICE WORKER FÜR ECHTE APP-INSTALLATION
-    // -------------------------------------------------------------------------
     function setupPwaInstallSupport() {
       const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M136 392V120a40 40 0 0 1 40-40h184v312H176a40 40 0 0 0 0 80h184" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><path d="M268 188c-15-17-42-17-55 0-13 17-12 42 5 57l50 44 50-44c17-15 18-40 5-57-13-17-40-17-55 0Z" fill="#ffffff"/></svg>`;
       const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-      const iconLink = document.getElementById('pwa-icon-link');
-      const appleLink = document.getElementById('pwa-apple-icon');
-      if (iconLink) iconLink.href = iconUrl;
-      if (appleLink) appleLink.href = iconUrl;
+      document.getElementById('pwa-icon-link').href = iconUrl;
+      document.getElementById('pwa-apple-icon').href = iconUrl;
 
       const startUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
-        ? window.location.href
-        : './Dear-Diary-Lebenschronik.html';
+        ? window.location.href : './index.html';
 
       const manifest = {
         name: 'Dear Diary – Lebenschronik',
         short_name: 'Dear Diary',
-        description: 'Dein persönliches Lebensarchiv und Tagebuch – chronologisch und durchsuchbar.',
+        description: 'Dein persönliches Lebensarchiv und Tagebuch.',
         start_url: startUrl,
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#0D0C0B',
         theme_color: '#0D0C0B',
-        icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-        ]
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
       };
-
       try {
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const manifestLink = document.getElementById('pwa-manifest-link');
-        if (manifestLink) manifestLink.href = manifestUrl;
+        const b = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwa-manifest-link').href = URL.createObjectURL(b);
       } catch (e) {}
-
-      // Offline-Service-Worker registrieren (sofern über http/https geöffnet)
-      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-        const swCode = `
-          const CACHE = 'dear-diary-v1';
-          self.addEventListener('install', e => {
-            self.skipWaiting();
-            e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./']).catch(() => {})));
-          });
-          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-          self.addEventListener('fetch', e => {
-            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-          });
-        `;
-        try {
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (e) {}
-      }
 
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
-        const headerBtn = document.getElementById('header-install-btn');
-        if (headerBtn) headerBtn.classList.remove('hidden');
-      });
-
-      window.addEventListener('appinstalled', () => {
-        deferredInstallPrompt = null;
-        const headerBtn = document.getElementById('header-install-btn');
-        if (headerBtn) headerBtn.classList.add('hidden');
-        showToast('Dear Diary wurde als App installiert!', 'ok');
+        document.getElementById('header-install-btn').classList.remove('hidden');
       });
     }
 
     async function triggerPwaInstall() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          showToast('Installation gestartet!', 'ok');
-        }
+        await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         return;
       }
-
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isStandalone) {
-        showToast('Die App läuft bereits im installierten App-Modus!', 'ok');
-        return;
-      }
-
       openMenuModal();
-      const hint = document.getElementById('install-manual-hint');
-      if (hint) hint.classList.remove('hidden');
-      showToast('Siehe Installations-Hinweis im Menü unten.', 'info');
+      document.getElementById('install-manual-hint').classList.remove('hidden');
     }
 
     const CATEGORIES = [
@@ -752,9 +622,9 @@
       {
         id: 'seed-2018-01-08',
         title: 'Kalender 2018 – Erster Schultag',
-        content: 'Erster Schultag nach den Ferien.\n\nSelbst reingeschriebener Motivationsspruch:\n„Du hast es in der Hand. Mach was draus.“\n\nArzttermine:\n• Kieferorthopäde 16:40 Uhr\n• Bestrahlungstherapie für Haut\n\nTo-Do:\n• Essay beenden\n• Fahrkarte im Abo Formular holen',
+        content: 'Erster Schultag nach den Ferien.\nMotivationsspruch: „Du hast es in der Hand. Mach was draus.“',
         category: 'Kalender',
-        tags: ['Kalender 2018', 'Schule', 'Arzttermine', 'To-Do'],
+        tags: ['Kalender 2018', 'Schule'],
         precision: 'exact',
         exactDate: '2018-01-08',
         time: '16:40',
@@ -764,70 +634,6 @@
         sortKey: '2018-01-08T16:40',
         imageData: null,
         createdAt: '2018-01-08T16:40:00.000Z'
-      },
-      {
-        id: 'seed-2019-01-approx',
-        title: 'Erinnerung aus dem Januar 2019',
-        content: 'Wichtiger Wendepunkt und viele neue Pläne für das Jahr – ohne exakten Tag, aber genau hier zwischen Dezember 2018 und Februar 2019 einsortiert.',
-        category: 'Notiz',
-        tags: ['Januar 2019', 'Erinnerung'],
-        precision: 'month',
-        exactDate: '',
-        time: '',
-        month: '01',
-        year: 2019,
-        seasonLabel: '',
-        sortKey: '2019-01-00T00:00',
-        imageData: null,
-        createdAt: '2019-01-15T12:00:00.000Z'
-      },
-      {
-        id: 'seed-2021-08-31',
-        title: 'Dankbarkeitstagebuch',
-        content: 'Eintrag morgens und abends: Dankbar für ruhige Momente, gute Gespräche und die kleinen Schritte nach vorn.',
-        category: 'Dankbarkeit',
-        tags: ['Dankbarkeitstagebuch', '2021'],
-        precision: 'exact',
-        exactDate: '2021-08-31',
-        time: '20:30',
-        month: '08',
-        year: 2021,
-        seasonLabel: '',
-        sortKey: '2021-08-31T20:30',
-        imageData: null,
-        createdAt: '2021-08-31T20:30:00.000Z'
-      },
-      {
-        id: 'seed-2025-05-03',
-        title: 'Gedanken – Befreiung',
-        content: 'Und ich kann sie nicht mehr halten. Sie kullern über mein Gesicht. Und mit ihnen kommen auch alle meine Emotionen raus. Das, was ich vorher nicht benennen konnte, das, was ich in mir gespürt habe, aber nicht zuordnen konnte. Alles kommt raus, es befreit – ich bin befreit, nicht mehr erdrückt.',
-        category: 'Tagebuch',
-        tags: ['Gedanken', 'Gefühle', '2025'],
-        precision: 'exact',
-        exactDate: '2025-05-03',
-        time: '21:15',
-        month: '05',
-        year: 2025,
-        seasonLabel: '',
-        sortKey: '2025-05-03T21:15',
-        imageData: null,
-        createdAt: '2025-05-03T21:15:00.000Z'
-      },
-      {
-        id: 'seed-2026-11-28',
-        title: 'Mein gesamtes Leben an einem Ort',
-        content: '„Nichts geht mehr verloren – jeder Gedanke, jede Sprachnotiz und jede Erinnerung hat hier ihren festen Platz.“',
-        category: 'Spruch',
-        tags: ['Lebensarchiv', 'Dear Diary'],
-        precision: 'exact',
-        exactDate: '2026-11-28',
-        time: '15:00',
-        month: '11',
-        year: 2026,
-        seasonLabel: '',
-        sortKey: '2026-11-28T15:00',
-        imageData: null,
-        createdAt: '2026-11-28T15:00:00.000Z'
       }
     ];
 
@@ -837,11 +643,9 @@
     let selectedCategory = 'Alle';
     let searchQuery = '';
     let sortDescending = true;
-
     let calYear = 2026;
     let calMonth = 10;
     let calSelectedDay = null;
-
     let currentPrecision = 'exact';
     let currentImageData = null;
     let rawVoiceBackup = '';
@@ -859,8 +663,7 @@
     }
 
     function applySavedTheme() {
-      const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'light') {
+      if (localStorage.getItem(THEME_KEY) === 'light') {
         document.documentElement.classList.remove('dark');
       } else {
         document.documentElement.classList.add('dark');
@@ -875,9 +678,7 @@
 
     function loadEntriesFromStorage() {
       try {
-        const primary = localStorage.getItem(STORAGE_KEY);
-        const backup = localStorage.getItem(BACKUP_KEY);
-        const raw = primary || backup;
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -886,9 +687,7 @@
             return;
           }
         }
-      } catch (err) {
-        console.warn('Fehler beim Laden aus dem Speicher:', err);
-      }
+      } catch (err) {}
       entries = DEFAULT_ENTRIES.map(normalizeEntry);
       saveEntriesToStorage();
     }
@@ -899,7 +698,7 @@
         localStorage.setItem(STORAGE_KEY, serialized);
         localStorage.setItem(BACKUP_KEY, serialized);
       } catch (err) {
-        showToast('Speicherplatz fast voll – bitte Schnell-Backup sichern!', 'warn');
+        showToast('Speicherplatz fast voll – bitte Backup sichern!', 'warn');
       }
     }
 
@@ -970,45 +769,34 @@
 
     function showToast(message, type = 'ok') {
       const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-text');
-      const iconEl = document.getElementById('toast-icon');
-      textEl.textContent = message;
-
+      document.getElementById('toast-text').textContent = message;
       banner.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 transition';
       if (type === 'warn') {
         banner.classList.add('bg-rose-950/95', 'border-rose-500/40', 'text-rose-100');
-        iconEl.innerHTML = '<svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
+        document.getElementById('toast-icon').innerHTML = '<svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
       } else {
         banner.classList.add('bg-stone-900/95', 'border-amber-500/40', 'text-stone-100');
-        iconEl.innerHTML = '<svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>';
+        document.getElementById('toast-icon').innerHTML = '<svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>';
       }
       banner.classList.remove('hidden');
       clearTimeout(window._toastTimeout);
       window._toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3200);
     }
 
-    // -------------------------------------------------------------------------
-    // RENDERING: HEADER, FILTER, CHRONIK & KALENDER
-    // -------------------------------------------------------------------------
     function renderAll() {
       document.getElementById('header-subtitle').textContent = `Lebenschronik · ${entries.length} ${entries.length === 1 ? 'Erinnerung' : 'Erinnerungen'}`;
       renderYearJumpPills();
       renderCategoryPills();
       updateFilterActiveIndicator();
-      if (currentView === 'chronik') {
-        renderChronik();
-      } else {
-        renderCalendar();
-      }
+      if (currentView === 'chronik') renderChronik();
+      else renderCalendar();
     }
 
     function renderYearJumpPills() {
       const container = document.getElementById('year-jump-pills');
       const yearsSet = new Set(entries.map(e => String(e.year)));
       const sortedYears = Array.from(yearsSet).sort((a, b) => sortDescending ? b.localeCompare(a) : a.localeCompare(b));
-      const allYears = ['Alle', ...sortedYears];
-
-      container.innerHTML = allYears.map(y => {
+      container.innerHTML = ['Alle', ...sortedYears].map(y => {
         const active = selectedYear === y;
         return `<button type="button" onclick="selectYearFilter('${y}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 transition ${active ? 'bg-amber-500 text-white' : 'bg-stone-200/70 dark:bg-paper-800 text-stone-600 dark:text-stone-400'}">${y}</button>`;
       }).join('');
@@ -1024,11 +812,8 @@
 
     function updateFilterActiveIndicator() {
       const dot = document.getElementById('filter-active-dot');
-      if (selectedCategory !== 'Alle' || !sortDescending) {
-        dot.classList.remove('hidden');
-      } else {
-        dot.classList.add('hidden');
-      }
+      if (selectedCategory !== 'Alle' || !sortDescending) dot.classList.remove('hidden');
+      else dot.classList.add('hidden');
       document.getElementById('sort-order-label').textContent = sortDescending ? 'Neueste zuerst' : 'Älteste zuerst';
     }
 
@@ -1066,7 +851,7 @@
         container.innerHTML = `
           <div class="text-center py-14 px-4 rounded-3xl bg-white/60 dark:bg-paper-800/50 border border-dashed border-stone-300 dark:border-stone-800 space-y-2">
             <p class="font-serif text-lg font-medium">Keine Einträge gefunden</p>
-            <p class="text-xs text-stone-500 dark:text-stone-400">Tippe unten auf „+ Eintrag“, um einen Moment, ein Foto oder einen Gedanken festzuhalten.</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Tippe unten auf „+ Eintrag“, um einen Moment oder Gedanken als Text festzuhalten.</p>
           </div>`;
         return;
       }
@@ -1102,7 +887,7 @@
             </div>
             <h3 class="font-serif font-semibold text-lg leading-snug text-stone-900 dark:text-stone-100">${escapeHtml(displayTitle)}</h3>
             ${imgHtml}
-            ${previewText ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-3 whitespace-pre-line">${previewText}</p>` : ''}
+            ${previewText ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-4 whitespace-pre-line">${previewText}</p>` : ''}
             ${tagsHtml}
           </article>`;
       });
@@ -1110,14 +895,10 @@
       container.innerHTML = html;
     }
 
-    // -------------------------------------------------------------------------
-    // KALENDER-ANSICHT
-    // -------------------------------------------------------------------------
     function renderCalendar() {
       const titleEl = document.getElementById('cal-month-title');
       const gridEl = document.getElementById('cal-days-grid');
       const listEl = document.getElementById('cal-selected-list');
-
       titleEl.textContent = `${MONTH_NAMES_DE[calMonth]} ${calYear}`;
 
       const firstDay = new Date(calYear, calMonth, 1);
@@ -1138,9 +919,7 @@
       });
 
       let cells = '';
-      for (let i = 0; i < startWeekday; i++) {
-        cells += `<div class="h-10"></div>`;
-      }
+      for (let i = 0; i < startWeekday; i++) cells += `<div class="h-10"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const count = exactByDay[d] || 0;
         const isSelected = calSelectedDay === d;
@@ -1152,20 +931,13 @@
       }
       gridEl.innerHTML = cells;
 
-      const approxMonthEntries = monthEntries.filter(e => e.precision === 'month');
       const dayFiltered = calSelectedDay
         ? monthEntries.filter(e => e.precision === 'exact' && Number(e.exactDate.slice(8, 10)) === calSelectedDay)
         : monthEntries;
 
-      let listHtml = '';
-      if (approxMonthEntries.length && !calSelectedDay) {
-        listHtml += `<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 font-medium">Allgemeine Erinnerungen im ${MONTH_NAMES_DE[calMonth]} ${calYear}: ${approxMonthEntries.length}</div>`;
-      }
-      if (dayFiltered.length === 0) {
-        listHtml += `<p class="text-center text-xs text-stone-500 py-6">Keine Einträge für diese Auswahl.</p>`;
-      } else {
-        dayFiltered.forEach(entry => {
-          listHtml += `
+      listEl.innerHTML = dayFiltered.length === 0
+        ? `<p class="text-center text-xs text-stone-500 py-6">Keine Einträge für diese Auswahl.</p>`
+        : dayFiltered.map(entry => `
             <div onclick="openDetailModal('${entry.id}')" class="p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-800 cursor-pointer space-y-1">
               <div class="flex items-center justify-between text-[11px] text-stone-400">
                 <span>${escapeHtml(formatDisplayDate(entry))}</span>
@@ -1173,10 +945,7 @@
               </div>
               <p class="font-serif font-semibold text-base">${escapeHtml(entry.title || 'Eintrag')}</p>
               <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHtml(entry.content)}</p>
-            </div>`;
-        });
-      }
-      listEl.innerHTML = listHtml;
+            </div>`).join('');
     }
 
     function changeCalendarMonth(delta) {
@@ -1200,16 +969,12 @@
       renderCalendar();
     }
 
-    // -------------------------------------------------------------------------
-    // NAVIGATION & FILTER STEUERUNG
-    // -------------------------------------------------------------------------
     function switchView(view) {
       currentView = view;
       const tabC = document.getElementById('tab-chronik');
       const tabK = document.getElementById('tab-kalender');
       const viewC = document.getElementById('view-chronik');
       const viewK = document.getElementById('view-kalender');
-
       if (view === 'chronik') {
         tabC.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm';
         tabK.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-stone-600 dark:text-stone-400';
@@ -1227,9 +992,7 @@
     function toggleSearchBar() {
       const box = document.getElementById('search-bar-container');
       box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        document.getElementById('search-input').focus();
-      }
+      if (!box.classList.contains('hidden')) document.getElementById('search-input').focus();
     }
 
     function handleSearchInput(val) {
@@ -1268,9 +1031,6 @@
       renderAll();
     }
 
-    // -------------------------------------------------------------------------
-    // SCHNELLSTART & COMPOSER
-    // -------------------------------------------------------------------------
     function openQuickStartModal() {
       document.getElementById('quickstart-modal').classList.remove('hidden');
     }
@@ -1287,14 +1047,9 @@
     function openComposerModal(existingEntry = null, mode = 'write') {
       const modal = document.getElementById('composer-modal');
       document.getElementById('ai-processing-banner').classList.add('hidden');
-
-      const photoSec = document.getElementById('photo-scanner-section');
-      const voiceSec = document.getElementById('voice-recorder-section');
-      const audioSec = document.getElementById('audio-upload-section');
-
-      photoSec.classList.toggle('hidden', mode !== 'photo' && !existingEntry);
-      voiceSec.classList.toggle('hidden', mode !== 'voice');
-      audioSec.classList.toggle('hidden', mode !== 'audio');
+      document.getElementById('photo-scanner-section').classList.toggle('hidden', mode !== 'photo' && !existingEntry);
+      document.getElementById('voice-recorder-section').classList.toggle('hidden', mode !== 'voice');
+      document.getElementById('audio-upload-section').classList.toggle('hidden', mode !== 'audio');
 
       if (existingEntry) {
         document.getElementById('composer-modal-title').textContent = 'Eintrag bearbeiten';
@@ -1310,7 +1065,6 @@
         document.getElementById('entry-only-year').value = existingEntry.year || 2019;
         document.getElementById('entry-season-label').value = existingEntry.seasonLabel || '';
         setDatePrecision(existingEntry.precision || 'exact');
-
         if (existingEntry.imageData) {
           currentImageData = existingEntry.imageData;
           document.getElementById('image-preview-el').src = currentImageData;
@@ -1326,8 +1080,7 @@
         document.getElementById('entry-content').value = '';
         document.getElementById('entry-category').value = 'Tagebuch';
         document.getElementById('entry-tags').value = '';
-        const todayStr = new Date().toISOString().slice(0, 10);
-        document.getElementById('entry-date-exact').value = todayStr;
+        document.getElementById('entry-date-exact').value = new Date().toISOString().slice(0, 10);
         document.getElementById('entry-time').value = '';
         document.getElementById('entry-month-select').value = '01';
         document.getElementById('entry-month-year').value = 2019;
@@ -1339,7 +1092,6 @@
         document.getElementById('voice-refine-bar').classList.add('hidden');
         document.getElementById('voice-revert-btn').classList.add('hidden');
       }
-
       modal.classList.remove('hidden');
     }
 
@@ -1366,13 +1118,12 @@
     }
 
     // -------------------------------------------------------------------------
-    // FOTO, VOLLBILD-KAMERA & TEXT-/DATUMSERKENNUNG
+    // KONTRAST-VORVERARBEITUNG + TESSERACT OCR + TEXTDETECTOR FÜR HANDSCHRIFT & SCREENSHOTS
     // -------------------------------------------------------------------------
     async function openFullscreenCamera() {
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Kamera wird hier blockiert – bitte „Galerie / Bild“ nutzen.', 'warn');
         document.getElementById('gallery-input').click();
         return;
       }
@@ -1384,7 +1135,6 @@
         videoEl.srcObject = cameraStream;
         camModal.classList.remove('hidden');
       } catch (err) {
-        showToast('Kamerazugriff nicht möglich – öffne Galerie/Kamera-Auswahl.', 'warn');
         document.getElementById('gallery-input').click();
       }
     }
@@ -1412,9 +1162,8 @@
       const canvas = document.getElementById('camera-capture-canvas');
       canvas.width = videoEl.videoWidth || 1280;
       canvas.height = videoEl.videoHeight || 720;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
       closeFullscreenCamera();
       processSelectedImage(dataUrl);
     }
@@ -1424,7 +1173,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
-        compressImageDataUrl(e.target.result, 1600, 0.92, compressed => {
+        compressImageDataUrl(e.target.result, 2000, 0.94, compressed => {
           processSelectedImage(compressed);
         });
       };
@@ -1435,8 +1184,7 @@
     function compressImageDataUrl(dataUrl, maxSide, quality, callback) {
       const img = new Image();
       img.onload = () => {
-        let w = img.width;
-        let h = img.height;
+        let w = img.width, h = img.height;
         if (w > maxSide || h > maxSide) {
           if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
           else { w = Math.round(w * maxSide / h); h = maxSide; }
@@ -1450,6 +1198,36 @@
       img.src = dataUrl;
     }
 
+    function preprocessImageForOcr(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(2.0, Math.max(1.0, 1800 / Math.max(img.width, img.height)));
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const data = imageData.data;
+          // Graustufen + Kontrastanhebung (hilft bei kariertem/liniertem Notizbuchpapier)
+          for (let i = 0; i < data.length; i += 4) {
+            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 135));
+            data[i] = contrasted;
+            data[i + 1] = contrasted;
+            data[i + 2] = contrasted;
+          }
+          ctx.putImageData(imageData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     function clearAttachedImage() {
       currentImageData = null;
       document.getElementById('image-preview-el').src = '';
@@ -1457,44 +1235,146 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
+    async function extractTextFromImage(dataUrl) {
+      let combined = '';
+      const enhancedUrl = await preprocessImageForOcr(dataUrl);
+
+      if ('TextDetector' in window) {
+        try {
+          const img = new Image();
+          img.src = enhancedUrl;
+          await img.decode();
+          const detector = new TextDetector();
+          const blocks = await detector.detect(img);
+          const nativeText = blocks.map(b => b.rawValue).join('\n').trim();
+          if (nativeText) combined = nativeText;
+        } catch (e) {}
+      }
+
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        try {
+          const res = await window.Tesseract.recognize(enhancedUrl, 'deu', {
+            logger: m => {
+              if (m && m.status === 'recognizing text') {
+                const pct = Math.round((m.progress || 0) * 100);
+                document.getElementById('ai-processing-text').textContent = `Lese Handschrift & Text aus (${pct} %)…`;
+              }
+            }
+          });
+          const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
+          if (ocrText.length > combined.length) {
+            combined = ocrText;
+          }
+        } catch (e) {}
+      }
+
+      return combined;
+    }
+
+    function reformulateIntoTextForm(rawText, detectedDate) {
+      const dateLabel = detectedDate ? formatDetectedDateLabel(detectedDate) : getCurrentComposerDateLabel();
+      if (!rawText) {
+        return `Eintrag vom ${dateLabel}: `;
+      }
+
+      const rawLines = rawText
+        .split(/\r?\n/)
+        .map(l => l.replace(/[|_=~^`]+/g, ' ').trim())
+        .filter(l => l.replace(/[^a-zA-ZäöüÄÖÜß0-9]/g, '').length >= 2);
+
+      const filteredLines = rawLines.filter(line =>
+        !/^\s*(?:mo|di|mi|do|fr|sa|so|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)?[,.]?\s*\d{1,2}\.\s*(?:\d{1,2}\.|januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)\s*(?:19\d{2}|20\d{2})?\s*$/i.test(line)
+      );
+
+      const source = filteredLines.length > 0 ? filteredLines : rawLines;
+      const sentences = source.map(line => {
+        let s = line
+          .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi)\b/gi, '')
+          .replace(/\s{2,}/g, ' ')
+          .replace(/\s+([,.!?;:])/g, '$1')
+          .replace(/([,.!?;:])([^\s\n])/g, '$1 $2')
+          .trim();
+        if (!s) return '';
+        s = s.charAt(0).toUpperCase() + s.slice(1);
+        if (!/[.!?…:]$/.test(s) && !/^[•\-*]/.test(s)) s += '.';
+        return s;
+      }).filter(Boolean);
+
+      const textBody = sentences.join('\n');
+      return detectedDate ? `Eintrag vom ${dateLabel}:\n${textBody}` : textBody;
+    }
+
+    function formatDetectedDateLabel(detected) {
+      if (!detected) return '';
+      if (detected.precision === 'exact' && detected.exactDate) {
+        const [y, m, d] = detected.exactDate.split('-');
+        return `${Number(d)}. ${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
+      }
+      if (detected.precision === 'month') {
+        return `${MONTH_NAMES_DE[Number(detected.month) - 1] || detected.month} ${detected.year}`;
+      }
+      if (detected.precision === 'year') {
+        return `${detected.year}`;
+      }
+      return '';
+    }
+
+    function getCurrentComposerDateLabel() {
+      if (currentPrecision === 'exact') {
+        const val = document.getElementById('entry-date-exact').value;
+        if (val) {
+          const [y, m, d] = val.split('-');
+          return `${Number(d)}. ${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
+        }
+      } else if (currentPrecision === 'month') {
+        const m = document.getElementById('entry-month-select').value;
+        const y = document.getElementById('entry-month-year').value;
+        return `${MONTH_NAMES_DE[Number(m) - 1] || m} ${y}`;
+      } else if (currentPrecision === 'year') {
+        return document.getElementById('entry-only-year').value || '2026';
+      }
+      return new Date().toLocaleDateString('de-DE');
+    }
+
     async function processSelectedImage(dataUrl) {
       currentImageData = dataUrl;
       document.getElementById('image-preview-el').src = dataUrl;
       document.getElementById('image-preview-wrapper').classList.remove('hidden');
+      // Standardmäßig nur als Textform speichern, kein Foto-Anhang
       document.getElementById('attach-photo-checkbox').checked = false;
 
       const banner = document.getElementById('ai-processing-banner');
-      document.getElementById('ai-processing-text').textContent = 'Suche auf der gesamten Seite nach Text & Datum…';
+      document.getElementById('ai-processing-text').textContent = 'Lese Handschrift / Screenshot aus & wandle in Textform um…';
       banner.classList.remove('hidden');
 
-      let extractedText = '';
-      try {
-        if ('TextDetector' in window) {
-          const img = new Image();
-          img.src = dataUrl;
-          await img.decode();
-          const detector = new TextDetector();
-          const blocks = await detector.detect(img);
-          extractedText = blocks.map(b => b.rawValue).join('\n').trim();
-        }
-      } catch (e) {
-        console.warn('Lokale Texterkennung nicht verfügbar:', e);
-      }
-
+      const extractedText = await extractTextFromImage(dataUrl);
       banner.classList.add('hidden');
 
+      const detectedDate = extractedText ? parseGermanDateFromText(extractedText) : null;
+      if (detectedDate) {
+        applyDetectedDate(detectedDate);
+      }
+
+      const textForm = reformulateIntoTextForm(extractedText, detectedDate);
+      const existingContent = document.getElementById('entry-content').value.trim();
+      const contentEl = document.getElementById('entry-content');
+      contentEl.value = existingContent ? `${existingContent}\n\n${textForm}` : textForm;
+
+      if (!document.getElementById('entry-title').value.trim()) {
+        const lines = textForm.split('\n').filter(Boolean);
+        const headline = lines.length > 1 ? lines[lines.length - 1] : lines[0];
+        document.getElementById('entry-title').value = (headline || 'Tagebuch-Eintrag').slice(0, 44);
+      }
+
+      contentEl.focus();
       if (extractedText) {
-        const existingContent = document.getElementById('entry-content').value.trim();
-        document.getElementById('entry-content').value = existingContent ? existingContent + '\n\n' + extractedText : extractedText;
-        applyDetectedDateFromText(extractedText);
-        showToast('Text & Datum aus dem Bild übernommen!', 'ok');
+        showToast('Text & Datum erkannt und in Textform aufgeschrieben!', 'ok');
       } else {
-        showToast('Bild bereit – prüfe kurz Text und Datum unten.', 'info');
+        showToast('Handschrift schwer lesbar – bitte Text unten kurz prüfen/ergänzen.', 'warn');
       }
     }
 
-    function applyDetectedDateFromText(text) {
-      const detected = parseGermanDateFromText(text);
+    function applyDetectedDate(detected) {
       if (!detected) return;
       if (detected.precision === 'exact') {
         setDatePrecision('exact');
@@ -1512,17 +1392,11 @@
     function parseGermanDateFromText(text) {
       if (!text) return null;
       const monthMap = {
-        januar: '01', jan: '01',
-        februar: '02', feb: '02',
-        märz: '03', maerz: '03', mrz: '03',
-        april: '04', apr: '04',
-        mai: '05',
-        juni: '06', jun: '06',
-        juli: '07', jul: '07',
-        august: '08', aug: '08',
-        september: '09', sep: '09', sept: '09',
-        oktober: '10', okt: '10',
-        november: '11', nov: '11',
+        januar: '01', jan: '01', februar: '02', feb: '02',
+        märz: '03', maerz: '03', mrz: '03', april: '04', apr: '04',
+        mai: '05', juni: '06', jun: '06', juli: '07', jul: '07',
+        august: '08', aug: '08', september: '09', sep: '09', sept: '09',
+        oktober: '10', okt: '10', november: '11', nov: '11',
         dezember: '12', dez: '12'
       };
 
@@ -1555,54 +1429,29 @@
       return null;
     }
 
-    // -------------------------------------------------------------------------
-    // SPRACHEINGABE, AUDIO & FÜLLWORT-GLÄTTUNG
-    // -------------------------------------------------------------------------
     function toggleVoiceRecording() {
-      if (isRecording) {
-        stopVoiceRecordingIfActive();
-        return;
-      }
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        showToast('Live-Spracherkennung wird in diesem Browser nicht unterstützt.', 'warn');
-        return;
-      }
-      speechRecognition = new SpeechRecognition();
+      if (isRecording) { stopVoiceRecordingIfActive(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast('Spracherkennung hier nicht verfügbar.', 'warn'); return; }
+      speechRecognition = new SR();
       speechRecognition.lang = 'de-DE';
       speechRecognition.continuous = true;
       speechRecognition.interimResults = true;
-
       const baseText = document.getElementById('entry-content').value.trim();
-
       speechRecognition.onstart = () => {
         isRecording = true;
         document.getElementById('voice-pulse-ring').classList.remove('hidden');
-        document.getElementById('voice-status-title').textContent = 'Hört zu… sprich einfach los';
-        document.getElementById('voice-status-sub').textContent = 'Tippe auf „Stopp“, wenn du fertig bist';
         document.getElementById('voice-toggle-btn').textContent = 'Stopp';
       };
-
       speechRecognition.onresult = event => {
-        let transcript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        const combined = baseText ? `${baseText}\n${transcript.trim()}` : transcript.trim();
+        let t = '';
+        for (let i = 0; i < event.results.length; i++) t += event.results[i][0].transcript;
+        const combined = baseText ? `${baseText}\n${t.trim()}` : t.trim();
         document.getElementById('entry-content').value = combined;
         rawVoiceBackup = combined;
         document.getElementById('voice-refine-bar').classList.remove('hidden');
       };
-
-      speechRecognition.onerror = () => {
-        stopVoiceRecordingIfActive();
-        showToast('Sprachaufnahme beendet oder blockiert.', 'warn');
-      };
-
-      speechRecognition.onend = () => {
-        stopVoiceRecordingIfActive();
-      };
-
+      speechRecognition.onend = () => stopVoiceRecordingIfActive();
       speechRecognition.start();
     }
 
@@ -1612,8 +1461,6 @@
       }
       isRecording = false;
       document.getElementById('voice-pulse-ring').classList.add('hidden');
-      document.getElementById('voice-status-title').textContent = 'Sprachaufnahme bereit';
-      document.getElementById('voice-status-sub').textContent = 'Einfach frei drauflos erzählen';
       document.getElementById('voice-toggle-btn').textContent = 'Starten';
     }
 
@@ -1623,63 +1470,42 @@
       const existing = document.getElementById('entry-content').value.trim();
       const note = `[Sprachnachricht: ${file.name}]\n`;
       document.getElementById('entry-content').value = existing ? `${existing}\n\n${note}` : note;
-      showToast('Audiodatei verknüpft – Text ergänzen oder glätten.', 'ok');
       event.target.value = '';
     }
 
     function refineCurrentText() {
       const area = document.getElementById('entry-content');
       const original = area.value.trim();
-      if (!original) {
-        showToast('Bitte zuerst etwas sprechen oder schreiben.', 'warn');
-        return;
-      }
+      if (!original) return;
       if (!rawVoiceBackup) rawVoiceBackup = original;
-
       let cleaned = original
-        .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi|sag ich mal|ich sag mal|weißte|weißt du|oder so|und so weiter|und so)\b/gi, '')
-        .replace(/\b(ja|also|naja|na ja|eigentlich)\s*,?\s+(?=(ja|also|ich|und|aber|dass|weil|wenn|es|das))/gi, '')
+        .replace(/\b(ähm|äh|öhm|hm|halt|sozusagen|irgendwie|quasi)\b/gi, '')
+        .replace(/\s{2,}/g, ' ')
         .replace(/\s+([,.!?;:])/g, '$1')
-        .replace(/([,.!?;:])([^\s\n])/g, '$1 $2')
-        .replace(/[ \t]{2,}/g, ' ')
-        .replace(/\n{3,}/g, '\n\n')
         .trim();
-
       cleaned = cleaned.replace(/(^|[.!?]\s+|\n+)([a-zäöüß])/g, (m, sep, ch) => sep + ch.toUpperCase());
-      if (cleaned && !/[.!?…]$/.test(cleaned)) {
-        cleaned += '.';
-      }
-
+      if (cleaned && !/[.!?…]$/.test(cleaned)) cleaned += '.';
       area.value = cleaned;
       document.getElementById('voice-refine-bar').classList.remove('hidden');
       document.getElementById('voice-revert-btn').classList.remove('hidden');
-      showToast('Füllwörter entfernt & klar formuliert!', 'ok');
+      showToast('Text sinnvoll formuliert!', 'ok');
     }
 
     function revertRawVoiceText() {
-      if (rawVoiceBackup) {
-        document.getElementById('entry-content').value = rawVoiceBackup;
-        showToast('Originaltext wiederhergestellt.', 'info');
-      }
+      if (rawVoiceBackup) document.getElementById('entry-content').value = rawVoiceBackup;
     }
 
-    // -------------------------------------------------------------------------
-    // SPEICHERN, DETAIL & LÖSCHEN
-    // -------------------------------------------------------------------------
     function saveCurrentEntry() {
       const id = document.getElementById('entry-id').value;
       const titleInput = document.getElementById('entry-title').value.trim();
-      const contentInput = document.getElementById('entry-content').value.trim();
+      let contentInput = document.getElementById('entry-content').value.trim();
       const category = document.getElementById('entry-category').value;
-      const tags = document.getElementById('entry-tags').value
-        .split(',')
-        .map(t => t.trim().replace(/^#/, ''))
-        .filter(Boolean);
+      const tags = document.getElementById('entry-tags').value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean);
 
       const attachPhoto = document.getElementById('attach-photo-checkbox').checked;
       const finalImage = attachPhoto ? currentImageData : null;
 
-      if (!titleInput && !contentInput && !finalImage) {
+      if (!titleInput && !contentInput) {
         showToast('Bitte gib einen Text oder Titel ein.', 'warn');
         return;
       }
@@ -1696,17 +1522,14 @@
       } else if (currentPrecision === 'month') {
         month = document.getElementById('entry-month-select').value;
         year = Number(document.getElementById('entry-month-year').value) || 2019;
-        exactDate = '';
-        time = '';
+        exactDate = ''; time = '';
       } else {
         year = Number(document.getElementById('entry-only-year').value) || 2019;
         seasonLabel = document.getElementById('entry-season-label').value.trim();
-        month = '01';
-        exactDate = '';
-        time = '';
+        month = '01'; exactDate = ''; time = '';
       }
 
-      const autoTitle = titleInput || (contentInput ? contentInput.split('\n')[0].slice(0, 46) : 'Foto-Erinnerung');
+      const autoTitle = titleInput || (contentInput ? contentInput.split('\n').pop().slice(0, 46) : 'Tagebuch-Eintrag');
       const normalized = normalizeEntry({
         id: id || undefined,
         title: autoTitle,
@@ -1732,17 +1555,15 @@
       saveEntriesToStorage();
       closeComposerModal();
       renderAll();
-      showToast('Chronologisch in deiner Lebenschronik gespeichert!', 'ok');
+      showToast('In Textform gespeichert!', 'ok');
     }
 
     function openDetailModal(id) {
       const entry = entries.find(e => e.id === id);
       if (!entry) return;
-
       document.getElementById('detail-meta-badge').innerHTML = `
         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${getCategoryBadgeClasses(entry.category)}">${escapeHtml(entry.category)}</span>
         <span class="text-xs text-stone-500 dark:text-stone-400">${escapeHtml(formatDisplayDate(entry))}</span>`;
-
       document.getElementById('detail-edit-btn').onclick = () => {
         closeDetailModal();
         openComposerModal(entry, entry.imageData ? 'photo' : 'write');
@@ -1754,99 +1575,53 @@
         renderAll();
         showToast('Eintrag gelöscht.', 'info');
       };
-
       const imgBlock = entry.imageData
-        ? `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>`
-        : '';
+        ? `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>` : '';
       const tagsBlock = entry.tags.length
-        ? `<div class="flex flex-wrap gap-1.5 pt-2">${entry.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-paper-800 text-xs text-stone-600 dark:text-stone-300">#${escapeHtml(t)}</span>`).join('')}</div>`
-        : '';
-
+        ? `<div class="flex flex-wrap gap-1.5 pt-2">${entry.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-paper-800 text-xs text-stone-600 dark:text-stone-300">#${escapeHtml(t)}</span>`).join('')}</div>` : '';
       document.getElementById('detail-body-scroll').innerHTML = `
         <h2 class="font-serif font-semibold text-2xl leading-snug">${escapeHtml(entry.title || 'Erinnerung')}</h2>
         ${imgBlock}
         <p class="text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(entry.content)}</p>
         ${tagsBlock}`;
-
       document.getElementById('detail-modal').classList.remove('hidden');
     }
 
-    function closeDetailModal() {
-      document.getElementById('detail-modal').classList.add('hidden');
-    }
-
-    function openImageLightbox(entryId) {
-      const entry = entries.find(e => e.id === entryId);
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+    function openImageLightbox(id) {
+      const entry = entries.find(e => e.id === id);
       if (!entry || !entry.imageData) return;
       document.getElementById('lightbox-img').src = entry.imageData;
       document.getElementById('image-lightbox-modal').classList.remove('hidden');
     }
-
-    function closeImageLightbox() {
-      document.getElementById('image-lightbox-modal').classList.add('hidden');
-    }
-
-    // -------------------------------------------------------------------------
-    // MENÜ, IMPORT (JSON / CSV / MARKDOWN) & BACKUP-EXPORT
-    // -------------------------------------------------------------------------
-    function openMenuModal() {
-      document.getElementById('import-preview-box').classList.add('hidden');
-      document.getElementById('menu-modal').classList.remove('hidden');
-    }
-
-    function closeMenuModal() {
-      document.getElementById('menu-modal').classList.add('hidden');
-    }
-
-    function quickBackupNow() {
-      exportEntries('json');
-      showToast('Backup auf dem Handy gesichert!', 'ok');
-    }
+    function closeImageLightbox() { document.getElementById('image-lightbox-modal').classList.add('hidden'); }
+    function openMenuModal() { document.getElementById('import-preview-box').classList.add('hidden'); document.getElementById('menu-modal').classList.remove('hidden'); }
+    function closeMenuModal() { document.getElementById('menu-modal').classList.add('hidden'); }
+    function quickBackupNow() { exportEntries('json'); showToast('Backup gesichert!', 'ok'); }
 
     function exportEntries(format) {
       const sorted = [...entries].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-      const dateStamp = new Date().toISOString().slice(0, 10);
-
-      if (format === 'json') {
-        triggerDownload(`dear-diary-backup-${dateStamp}.json`, JSON.stringify(sorted, null, 2), 'application/json');
-      } else if (format === 'md') {
-        const md = sorted.map(e => `## ${formatDisplayDate(e)} – ${e.title}\n**Kategorie:** ${e.category}${e.tags.length ? ' | **Tags:** ' + e.tags.join(', ') : ''}\n\n${e.content}\n`).join('\n---\n\n');
-        triggerDownload(`dear-diary-chronik-${dateStamp}.md`, md, 'text/markdown;charset=utf-8');
-      } else if (format === 'csv') {
-        const header = ['Name', 'Datum', 'Kategorie', 'Text', 'Tags'];
-        const rows = sorted.map(e => [
-          csvEscape(e.title),
-          csvEscape(formatDisplayDate(e)),
-          csvEscape(e.category),
-          csvEscape(e.content),
-          csvEscape(e.tags.join('; '))
-        ].join(','));
-        triggerDownload(`dear-diary-chronik-${dateStamp}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+      const d = new Date().toISOString().slice(0, 10);
+      if (format === 'json') triggerDownload(`dear-diary-backup-${d}.json`, JSON.stringify(sorted, null, 2), 'application/json');
+      else if (format === 'md') triggerDownload(`dear-diary-chronik-${d}.md`, sorted.map(e => `## ${formatDisplayDate(e)} – ${e.title}\n\n${e.content}\n`).join('\n---\n\n'), 'text/markdown;charset=utf-8');
+      else if (format === 'csv') {
+        const rows = [['Name', 'Datum', 'Kategorie', 'Text', 'Tags']].concat(sorted.map(e => [e.title, formatDisplayDate(e), e.category, e.content, e.tags.join('; ')]));
+        triggerDownload(`dear-diary-chronik-${d}.csv`, rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv;charset=utf-8');
       }
     }
 
     function downloadStandaloneHtml() {
       saveEntriesToStorage();
-      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      triggerDownload('Dear-Diary-Lebenschronik.html', fullHtml, 'text/html;charset=utf-8');
-      showToast('App-Datei (Dear-Diary-Lebenschronik.html) wird gespeichert!', 'ok');
+      triggerDownload('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'text/html;charset=utf-8');
     }
 
     function triggerDownload(filename, content, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    function csvEscape(val) {
-      const s = String(val || '').replace(/"/g, '""');
-      return `"${s}"`;
     }
 
     function handleImportFile(event) {
@@ -1854,158 +1629,29 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
-        const text = e.target.result || '';
-        const name = file.name.toLowerCase();
-        let parsedList = [];
-
-        if (name.endsWith('.json')) {
-          try {
-            const raw = JSON.parse(text);
-            if (Array.isArray(raw)) parsedList = raw.map(normalizeEntry);
-          } catch (err) {
-            showToast('JSON-Datei konnte nicht gelesen werden.', 'warn');
-            return;
-          }
-        } else if (name.endsWith('.csv')) {
-          parsedList = parseCsvToEntries(text);
-        } else {
-          parsedList = parseMarkdownToEntries(text, file.name);
-        }
-
-        stagedImportEntries = parsedList;
-        const previewBox = document.getElementById('import-preview-box');
-        const summaryEl = document.getElementById('import-preview-summary');
-        if (parsedList.length === 0) {
-          summaryEl.textContent = 'Keine gültigen Einträge in dieser Datei erkannt.';
-          previewBox.classList.remove('hidden');
-        } else {
-          summaryEl.textContent = `${parsedList.length} Einträge erkannt und bereit zum chronologischen Einsortieren.`;
-          previewBox.classList.remove('hidden');
-        }
+        try {
+          const raw = JSON.parse(e.target.result || '[]');
+          if (Array.isArray(raw)) stagedImportEntries = raw.map(normalizeEntry);
+        } catch (err) { stagedImportEntries = []; }
+        document.getElementById('import-preview-summary').textContent = `${stagedImportEntries.length} Einträge erkannt.`;
+        document.getElementById('import-preview-box').classList.remove('hidden');
       };
       reader.readAsText(file);
       event.target.value = '';
     }
 
-    function parseCsvToEntries(csvText) {
-      const rows = [];
-      let row = [];
-      let field = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < csvText.length; i++) {
-        const ch = csvText[i];
-        const next = csvText[i + 1];
-        if (inQuotes) {
-          if (ch === '"' && next === '"') { field += '"'; i++; }
-          else if (ch === '"') { inQuotes = false; }
-          else { field += ch; }
-        } else {
-          if (ch === '"') { inQuotes = true; }
-          else if (ch === ',') { row.push(field); field = ''; }
-          else if (ch === '\n' || (ch === '\r' && next === '\n')) {
-            if (ch === '\r') i++;
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = '';
-          } else {
-            field += ch;
-          }
-        }
-      }
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        rows.push(row);
-      }
-
-      if (rows.length < 2) return [];
-      const headers = rows[0].map(h => h.trim().toLowerCase());
-      const nameIdx = headers.findIndex(h => h.includes('name') || h.includes('titel') || h.includes('title'));
-      const dateIdx = headers.findIndex(h => h.includes('datum') || h.includes('date'));
-      const textIdx = headers.findIndex(h => h.includes('text') || h.includes('inhalt') || h.includes('content') || h.includes('notiz'));
-      const catIdx = headers.findIndex(h => h.includes('kategorie') || h.includes('category') || h.includes('typ'));
-
-      return rows.slice(1).filter(r => r.some(c => c.trim())).map(cols => {
-        const title = (nameIdx >= 0 ? cols[nameIdx] : cols[0]) || 'Notion-Eintrag';
-        const rawDate = (dateIdx >= 0 ? cols[dateIdx] : '') || '';
-        const content = (textIdx >= 0 ? cols[textIdx] : cols.slice(1).join(' ')) || '';
-        const rawCat = (catIdx >= 0 ? cols[catIdx] : '') || '';
-        const detected = parseGermanDateFromText(rawDate) || parseGermanDateFromText(title + ' ' + content);
-
-        let category = 'Notiz';
-        const checkStr = (title + ' ' + rawCat).toLowerCase();
-        if (checkStr.includes('kalender')) category = 'Kalender';
-        else if (checkStr.includes('dankbar')) category = 'Dankbarkeit';
-        else if (checkStr.includes('spruch')) category = 'Spruch';
-        else if (checkStr.includes('to-do') || checkStr.includes('todo')) category = 'To-Do';
-        else if (checkStr.includes('gedanken') || checkStr.includes('diary') || checkStr.includes('tagebuch')) category = 'Tagebuch';
-
-        return normalizeEntry({
-          title,
-          content,
-          category,
-          tags: ['Notion-Import'],
-          precision: detected ? detected.precision : 'exact',
-          exactDate: detected && detected.precision === 'exact' ? detected.exactDate : '2026-11-28',
-          month: detected ? detected.month : '01',
-          year: detected ? detected.year : 2026
-        });
-      });
-    }
-
-    function parseMarkdownToEntries(mdText, fileName) {
-      const blocks = mdText.split(/\n---+\n|\n(?=##?\s+)/).map(b => b.trim()).filter(Boolean);
-      if (blocks.length === 0) return [];
-      return blocks.map(block => {
-        const lines = block.split('\n');
-        const heading = lines[0].replace(/^#+\s*/, '').trim();
-        const body = lines.slice(1).join('\n').trim();
-        const detected = parseGermanDateFromText(heading + ' ' + body);
-        return normalizeEntry({
-          title: heading || fileName.replace(/\.[^.]+$/, ''),
-          content: body || heading,
-          category: 'Notiz',
-          tags: ['Import'],
-          precision: detected ? detected.precision : 'exact',
-          exactDate: detected && detected.precision === 'exact' ? detected.exactDate : '2026-11-28',
-          month: detected ? detected.month : '01',
-          year: detected ? detected.year : 2026
-        });
-      });
-    }
-
     function confirmImportEntries() {
       if (!stagedImportEntries.length) return;
-      const skipDupes = document.getElementById('import-skip-duplicates').checked;
-      let added = 0;
-
-      stagedImportEntries.forEach(item => {
-        const isDuplicate = entries.some(existing =>
-          existing.title.toLowerCase() === item.title.toLowerCase() &&
-          existing.content.toLowerCase() === item.content.toLowerCase() &&
-          existing.sortKey === item.sortKey
-        );
-        if (!skipDupes || !isDuplicate) {
-          entries.push(item);
-          added++;
-        }
-      });
-
+      entries = entries.concat(stagedImportEntries);
       stagedImportEntries = [];
       saveEntriesToStorage();
       closeMenuModal();
       renderAll();
-      showToast(`${added} Einträge erfolgreich importiert!`, 'ok');
+      showToast('Einträge importiert!', 'ok');
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     document.addEventListener('DOMContentLoaded', initApp);
