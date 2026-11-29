@@ -466,7 +466,6 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- Gemini KI Handschrift-Erkennung -->
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-600/10 border border-sky-500/35 space-y-2.5">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -474,7 +473,7 @@
               <span id="gemini-key-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 dark:bg-stone-800 text-stone-500">Nicht eingerichtet</span>
             </div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-1">
-              Damit deine App Handschriften wie Google Lens 1:1 auslesen kann, hinterlege hier einmalig deinen kostenlosen Google AI Studio API-Key.
+              Hinterlege hier deinen kostenlosen Google AI Studio API-Key, damit deine Handschrift wie Google Lens ausgelesen wird.
             </p>
           </div>
           <div class="flex gap-2">
@@ -1161,9 +1160,6 @@
       document.getElementById('date-preview-badge').textContent = labels[prec];
     }
 
-    // -------------------------------------------------------------------------
-    // GEMINI API-KEY VERWALTUNG (HANDSCHRIFT-KI WIE GOOGLE LENS)
-    // -------------------------------------------------------------------------
     function getGeminiApiKey() {
       return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
     }
@@ -1183,7 +1179,7 @@
         }
         if (delBtn) delBtn.classList.remove('hidden');
         if (inputEl) inputEl.value = key;
-        if (photoLabel) photoLabel.textContent = 'Handschrift-KI aktiv · Liest Text & Datum 1:1 aus';
+        if (photoLabel) photoLabel.textContent = 'Gemini 3.8 Flash aktiv · Liest Text & Datum 1:1 aus';
         if (photoKiBtn) photoKiBtn.textContent = 'KI aktiv';
       } else {
         if (badge) {
@@ -1214,14 +1210,11 @@
       showToast('API-Key entfernt.', 'info');
     }
 
-    // -------------------------------------------------------------------------
-    // KAMERA & GALERIE (SAUBER GETRENNT)
-    // -------------------------------------------------------------------------
     async function openFullscreenCamera() {
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Kamera wird in diesem Browser blockiert – bitte „Galerie / Bild“ nutzen.', 'warn');
+        showToast('Kamera wird hier nicht unterstützt – bitte „Galerie / Bild“ nutzen.', 'warn');
         return;
       }
       try {
@@ -1308,9 +1301,6 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
-    // -------------------------------------------------------------------------
-    // HANDSCHRIFT- & BILD-TEXTERKENNUNG (1:1 TRANSKRIPTION OHNE UMSCHREIBEN)
-    // -------------------------------------------------------------------------
     async function extractTextWithGemini(dataUrl, apiKey) {
       const parts = dataUrl.split(',');
       const mimeMatch = parts[0].match(/data:(.*?);base64/);
@@ -1322,11 +1312,11 @@
         'WICHTIG:',
         '- Schreibe den Text 1:1 ab, so wie er auf dem Blatt oder Screenshot steht.',
         '- Formuliere NICHTS um, dichte NICHTS hinzu und fasse NICHTS zusammen.',
-        '- Wenn ein Datum oder eine Uhrzeit auf der Seite steht (z. B. "Montag, 16.01.2023 ~ 14:40"), schreibe es genauso mit ab.',
+        '- Wenn ein Datum oder eine Uhrzeit auf der Seite steht, schreibe es genauso mit ab.',
         '- Gib ausschließlich den reinen abgelesenen Text ohne Einleitung, Kommentar oder Markdown-Formatierung zurück.'
       ].join('\n');
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1350,10 +1340,9 @@
       }
 
       const data = await response.json();
-      const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+      return data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
         ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
         : '';
-      return text;
     }
 
     async function extractTextLocallyFallback(dataUrl) {
@@ -1401,7 +1390,7 @@
       let extractedText = '';
 
       if (apiKey) {
-        document.getElementById('ai-processing-text').textContent = 'Handschrift-KI liest deine Seite 1:1 ab…';
+        document.getElementById('ai-processing-text').textContent = 'Handschrift-KI (Gemini 3.8 Flash) liest deine Seite 1:1 ab…';
         banner.classList.remove('hidden');
         try {
           extractedText = await extractTextWithGemini(dataUrl, apiKey);
