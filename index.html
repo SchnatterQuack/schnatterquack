@@ -252,12 +252,17 @@
 
         <!-- Bereich A: Foto / Screenshot (ohne automatisches Umformulieren!) -->
         <div id="photo-scanner-section" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
-          <div class="flex items-center gap-2.5">
-            <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-            <div>
-              <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Bild wählen</p>
-              <p class="text-[11px] text-stone-500 dark:text-stone-400">Liest erkannten Text 1:1 unverändert aus (ohne Umformulierung)</p>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <div>
+                <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Bild wählen</p>
+                <p id="photo-ocr-engine-label" class="text-[11px] text-stone-500 dark:text-stone-400">Liest Text & Datum 1:1 unverändert aus</p>
+              </div>
             </div>
+            <button type="button" id="photo-setup-ki-btn" onclick="closeComposerModal(); openMenuModal();" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-300 text-[10px] font-semibold shrink-0">
+              KI-Key
+            </button>
           </div>
 
           <input type="file" id="gallery-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
@@ -461,6 +466,33 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Gemini KI Handschrift-Erkennung -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-600/10 border border-sky-500/35 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm font-semibold text-sky-600 dark:text-sky-300">Handschrift-KI (Google Gemini)</p>
+              <span id="gemini-key-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 dark:bg-stone-800 text-stone-500">Nicht eingerichtet</span>
+            </div>
+            <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-1">
+              Damit deine App Handschriften wie Google Lens 1:1 auslesen kann, hinterlege hier einmalig deinen kostenlosen Google AI Studio API-Key.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-xs focus:outline-none focus:border-sky-500" />
+            <button type="button" onclick="saveGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold active:scale-95 transition">
+              Speichern
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
+              Kostenlosen Key bei Google AI Studio holen ↗
+            </a>
+            <button type="button" id="gemini-key-delete-btn" onclick="clearGeminiApiKey()" class="hidden text-rose-500 hover:underline">
+              Löschen
+            </button>
+          </div>
+        </div>
+
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-600/10 border border-amber-500/35 space-y-2.5">
           <div>
             <p class="text-sm font-semibold text-amber-600 dark:text-amber-300">Als echte App installieren</p>
@@ -562,6 +594,7 @@
     const STORAGE_KEY = 'dear_diary_entries_v1';
     const BACKUP_KEY = 'dear_diary_entries_backup_v1';
     const THEME_KEY = 'dear_diary_theme_v1';
+    const GEMINI_KEY_STORAGE = 'dear_diary_gemini_api_key_v1';
     let deferredInstallPrompt = null;
 
     function setupPwaInstallSupport() {
@@ -662,6 +695,7 @@
 
     function initApp() {
       setupPwaInstallSupport();
+      updateGeminiKeyStatusUi();
       applySavedTheme();
       loadEntriesFromStorage();
       renderAll();
@@ -1128,24 +1162,83 @@
     }
 
     // -------------------------------------------------------------------------
-    // FOTO / SCREENSHOT: 1:1 TEXTAUSLESE OHNE UMFORMULIERUNG & OHNE KAUDERWELSCH
+    // GEMINI API-KEY VERWALTUNG (HANDSCHRIFT-KI WIE GOOGLE LENS)
+    // -------------------------------------------------------------------------
+    function getGeminiApiKey() {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    }
+
+    function updateGeminiKeyStatusUi() {
+      const key = getGeminiApiKey();
+      const badge = document.getElementById('gemini-key-badge');
+      const delBtn = document.getElementById('gemini-key-delete-btn');
+      const inputEl = document.getElementById('gemini-api-key-input');
+      const photoLabel = document.getElementById('photo-ocr-engine-label');
+      const photoKiBtn = document.getElementById('photo-setup-ki-btn');
+
+      if (key) {
+        if (badge) {
+          badge.textContent = 'Aktiv';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-600 dark:text-emerald-300';
+        }
+        if (delBtn) delBtn.classList.remove('hidden');
+        if (inputEl) inputEl.value = key;
+        if (photoLabel) photoLabel.textContent = 'Handschrift-KI aktiv · Liest Text & Datum 1:1 aus';
+        if (photoKiBtn) photoKiBtn.textContent = 'KI aktiv';
+      } else {
+        if (badge) {
+          badge.textContent = 'Nicht eingerichtet';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 dark:bg-stone-800 text-stone-500';
+        }
+        if (delBtn) delBtn.classList.add('hidden');
+        if (inputEl) inputEl.value = '';
+        if (photoLabel) photoLabel.textContent = 'Für Handschrift bitte oben rechts im Menü KI-Key hinterlegen';
+        if (photoKiBtn) photoKiBtn.textContent = 'KI-Key einrichten';
+      }
+    }
+
+    function saveGeminiApiKey() {
+      const val = (document.getElementById('gemini-api-key-input').value || '').trim();
+      if (!val) {
+        showToast('Bitte gib deinen Google AI Studio API-Key ein.', 'warn');
+        return;
+      }
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      updateGeminiKeyStatusUi();
+      showToast('Handschrift-KI gespeichert & aktiviert!', 'ok');
+    }
+
+    function clearGeminiApiKey() {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      updateGeminiKeyStatusUi();
+      showToast('API-Key entfernt.', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // KAMERA & GALERIE (SAUBER GETRENNT)
     // -------------------------------------------------------------------------
     async function openFullscreenCamera() {
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('gallery-input').click();
+        showToast('Kamera wird in diesem Browser blockiert – bitte „Galerie / Bild“ nutzen.', 'warn');
         return;
       }
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: cameraFacingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         videoEl.srcObject = cameraStream;
         camModal.classList.remove('hidden');
       } catch (err) {
-        document.getElementById('gallery-input').click();
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          videoEl.srcObject = cameraStream;
+          camModal.classList.remove('hidden');
+        } catch (err2) {
+          showToast('Kamerazugriff nicht freigegeben – bitte Kamera-Berechtigung im Browser erlauben.', 'warn');
+        }
       }
     }
 
@@ -1208,55 +1301,6 @@
       img.src = dataUrl;
     }
 
-    function renderPreprocessedVariant(img, mode) {
-      const maxDim = Math.max(img.width, img.height);
-      const scale = Math.min(2.6, Math.max(1.5, 2200 / (maxDim || 1)));
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-
-      const imageData = ctx.getImageData(0, 0, w, h);
-      const d = imageData.data;
-
-      // Lokale Helligkeits-/Kontrastverbesserung für Handschrift auf liniertem/kariertem Papier
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        // Leichte Bevorzugung dunkler Tinte gegenüber hellen Linien
-        let lum = 0.25 * r + 0.55 * g + 0.20 * b;
-        if (mode === 'ink_boost') {
-          lum = Math.pow(lum / 255, 1.35) * 255;
-        }
-        let val = (lum - 120) * 1.65 + 135;
-        if (mode === 'threshold') {
-          val = val < 142 ? 15 : 248;
-        }
-        val = Math.min(255, Math.max(0, val));
-        d[i] = val;
-        d[i + 1] = val;
-        d[i + 2] = val;
-      }
-      ctx.putImageData(imageData, 0, 0);
-      return canvas.toDataURL('image/png');
-    }
-
-    function preprocessImageVariants(dataUrl) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          resolve([
-            renderPreprocessedVariant(img, 'ink_boost'),
-            renderPreprocessedVariant(img, 'threshold')
-          ]);
-        };
-        img.onerror = () => resolve([dataUrl]);
-        img.src = dataUrl;
-      });
-    }
-
     function clearAttachedImage() {
       currentImageData = null;
       document.getElementById('image-preview-el').src = '';
@@ -1264,79 +1308,86 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
-    function scoreRecognizedText(text) {
-      if (!text) return 0;
-      const clean = text.replace(/[^a-zA-ZäöüÄÖÜß0-9\s.,!?:;-]/g, ' ').trim();
-      const words = clean.split(/\s+/).filter(w => /[a-zA-ZäöüÄÖÜß]{2,}/.test(w));
-      const weirdTokens = clean.split(/\s+/).filter(w => {
-        const upper = (w.match(/[A-ZÄÖÜ]/g) || []).length;
-        const lower = (w.match(/[a-zäöüß]/g) || []).length;
-        return w.length >= 4 && upper >= 2 && lower >= 2;
+    // -------------------------------------------------------------------------
+    // HANDSCHRIFT- & BILD-TEXTERKENNUNG (1:1 TRANSKRIPTION OHNE UMSCHREIBEN)
+    // -------------------------------------------------------------------------
+    async function extractTextWithGemini(dataUrl, apiKey) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/data:(.*?);base64/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const base64Data = parts[1];
+
+      const prompt = [
+        'Lies den gesamten sichtbaren Text (Handschrift oder Druckschrift) auf diesem Bild exakt Wort für Wort und Zeile für Zeile ab.',
+        'WICHTIG:',
+        '- Schreibe den Text 1:1 ab, so wie er auf dem Blatt oder Screenshot steht.',
+        '- Formuliere NICHTS um, dichte NICHTS hinzu und fasse NICHTS zusammen.',
+        '- Wenn ein Datum oder eine Uhrzeit auf der Seite steht (z. B. "Montag, 16.01.2023 ~ 14:40"), schreibe es genauso mit ab.',
+        '- Gib ausschließlich den reinen abgelesenen Text ohne Einleitung, Kommentar oder Markdown-Formatierung zurück.'
+      ].join('\n');
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1
+          }
+        })
       });
-      return words.length * 3 - weirdTokens.length * 4;
-    }
 
-    async function extractTextFromImage(dataUrl) {
-      const variants = await preprocessImageVariants(dataUrl);
-      let bestText = '';
-      let bestScore = -999;
-
-      for (let idx = 0; idx < variants.length; idx++) {
-        const variantUrl = variants[idx];
-
-        if ('TextDetector' in window) {
-          try {
-            const img = new Image();
-            img.src = variantUrl;
-            await img.decode();
-            const detector = new TextDetector();
-            const blocks = await detector.detect(img);
-            const nativeText = blocks.map(b => b.rawValue).join('\n').trim();
-            const sc = scoreRecognizedText(nativeText);
-            if (nativeText && sc > bestScore) {
-              bestScore = sc;
-              bestText = nativeText;
-            }
-          } catch (e) {}
-        }
-
-        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-          try {
-            const basePct = idx === 0 ? 0 : 50;
-            const res = await window.Tesseract.recognize(variantUrl, 'deu', {
-              tessedit_pageseg_mode: '6',
-              logger: m => {
-                if (m && m.status === 'recognizing text') {
-                  const pct = Math.min(100, basePct + Math.round((m.progress || 0) * 50));
-                  document.getElementById('ai-processing-text').textContent = `Lese Handschrift aus (${pct} %)…`;
-                }
-              }
-            });
-            const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
-            const sc = scoreRecognizedText(ocrText);
-            if (ocrText && sc > bestScore) {
-              bestScore = sc;
-              bestText = ocrText;
-            }
-          } catch (e) {}
-        }
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${response.status}`;
+        throw new Error(msg);
       }
 
-      return bestScore >= 2 ? bestText : '';
+      const data = await response.json();
+      const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+        ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
+        : '';
+      return text;
     }
 
-    // Bereinigt nur offensichtliche OCR-Artefakte, formuliert den Text aber NICHT um!
-    function cleanRawOcrLines(rawText) {
-      if (!rawText) return '';
-      return rawText
-        .split(/\r?\n/)
-        .map(line => line.replace(/[|_=~^`\\]+/g, ' ').replace(/\s{2,}/g, ' ').trim())
-        .filter(line => {
-          const letters = (line.match(/[a-zA-ZäöüÄÖÜß]/g) || []).length;
-          return letters >= 3;
-        })
-        .join('\n')
-        .trim();
+    async function extractTextLocallyFallback(dataUrl) {
+      let combined = '';
+      if ('TextDetector' in window) {
+        try {
+          const img = new Image();
+          img.src = dataUrl;
+          await img.decode();
+          const detector = new TextDetector();
+          const blocks = await detector.detect(img);
+          const nativeText = blocks.map(b => b.rawValue).join('\n').trim();
+          if (nativeText) combined = nativeText;
+        } catch (e) {}
+      }
+
+      if (!combined && window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        try {
+          const res = await window.Tesseract.recognize(dataUrl, 'deu', {
+            logger: m => {
+              if (m && m.status === 'recognizing text') {
+                const pct = Math.round((m.progress || 0) * 100);
+                document.getElementById('ai-processing-text').textContent = `Lese Druckschrift lokal (${pct} %)…`;
+              }
+            }
+          });
+          const confidence = res && res.data && typeof res.data.confidence === 'number' ? res.data.confidence : 0;
+          const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
+          if (ocrText && confidence >= 55) {
+            combined = ocrText;
+          }
+        } catch (e) {}
+      }
+      return combined;
     }
 
     async function processSelectedImage(dataUrl) {
@@ -1346,33 +1397,50 @@
       document.getElementById('attach-photo-checkbox').checked = false;
 
       const banner = document.getElementById('ai-processing-banner');
-      document.getElementById('ai-processing-text').textContent = 'Lese Text & Datum 1:1 aus dem Bild aus…';
-      banner.classList.remove('hidden');
+      const apiKey = getGeminiApiKey();
+      let extractedText = '';
 
-      const rawExtracted = await extractTextFromImage(dataUrl);
-      banner.classList.add('hidden');
+      if (apiKey) {
+        document.getElementById('ai-processing-text').textContent = 'Handschrift-KI liest deine Seite 1:1 ab…';
+        banner.classList.remove('hidden');
+        try {
+          extractedText = await extractTextWithGemini(dataUrl, apiKey);
+        } catch (err) {
+          banner.classList.add('hidden');
+          showToast('KI-Fehler: ' + err.message, 'warn');
+          return;
+        }
+        banner.classList.add('hidden');
+      } else {
+        document.getElementById('ai-processing-text').textContent = 'Lese Text aus dem Bild…';
+        banner.classList.remove('hidden');
+        extractedText = await extractTextLocallyFallback(dataUrl);
+        banner.classList.add('hidden');
+      }
 
-      const detectedDate = rawExtracted ? parseGermanDateFromText(rawExtracted) : null;
+      const detectedDate = extractedText ? parseGermanDateFromText(extractedText) : null;
       if (detectedDate) {
         applyDetectedDate(detectedDate);
       }
 
-      const verbatimText = cleanRawOcrLines(rawExtracted);
       const contentEl = document.getElementById('entry-content');
-
-      if (verbatimText) {
+      if (extractedText) {
         const existingContent = contentEl.value.trim();
-        contentEl.value = existingContent ? `${existingContent}\n\n${verbatimText}` : verbatimText;
+        contentEl.value = existingContent ? `${existingContent}\n\n${extractedText}` : extractedText;
         if (!document.getElementById('entry-title').value.trim()) {
-          const firstLine = verbatimText.split('\n')[0] || '';
-          if (firstLine.length >= 3) {
-            document.getElementById('entry-title').value = firstLine.slice(0, 44);
+          const lines = extractedText.split('\n').map(l => l.trim()).filter(Boolean);
+          const candidateTitle = lines.length > 1 && parseGermanDateFromText(lines[0]) ? lines[1] : lines[0];
+          if (candidateTitle && candidateTitle.length >= 3) {
+            document.getElementById('entry-title').value = candidateTitle.slice(0, 46);
           }
         }
-        showToast(detectedDate ? 'Datum & Text 1:1 übernommen!' : 'Text 1:1 aus dem Bild übernommen!', 'ok');
+        showToast(detectedDate ? 'Handschrift & Datum 1:1 ausgelesen!' : 'Text 1:1 ausgelesen!', 'ok');
+      } else if (!apiKey) {
+        contentEl.focus();
+        showToast('Für Handschrift bitte im Menü (⋮) deinen kostenlosen Google AI Studio Key eintragen.', 'warn');
       } else {
         contentEl.focus();
-        showToast('Handschrift nicht eindeutig lesbar – bitte Text unten selbst eintragen.', 'warn');
+        showToast('Kein Text im Bild erkannt – bitte manuell ergänzen.', 'warn');
       }
     }
 
@@ -1616,7 +1684,8 @@
       document.getElementById('image-lightbox-modal').classList.remove('hidden');
     }
     function closeImageLightbox() { document.getElementById('image-lightbox-modal').classList.add('hidden'); }
-    function openMenuModal() { document.getElementById('import-preview-box').classList.add('hidden'); document.getElementById('menu-modal').classList.remove('hidden'); }
+    function openMenuModal() {
+      updateGeminiKeyStatusUi(); document.getElementById('import-preview-box').classList.add('hidden'); document.getElementById('menu-modal').classList.remove('hidden'); }
     function closeMenuModal() { document.getElementById('menu-modal').classList.add('hidden'); }
     function quickBackupNow() { exportEntries('json'); showToast('Backup gesichert!', 'ok'); }
 
