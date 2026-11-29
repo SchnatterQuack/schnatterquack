@@ -1134,24 +1134,18 @@
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Kamera wird hier nicht unterstützt – bitte „Galerie / Bild“ nutzen.', 'warn');
+        document.getElementById('gallery-input').click();
         return;
       }
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: cameraFacingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         videoEl.srcObject = cameraStream;
         camModal.classList.remove('hidden');
       } catch (err) {
-        try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          videoEl.srcObject = cameraStream;
-          camModal.classList.remove('hidden');
-        } catch (err2) {
-          showToast('Kamerazugriff nicht freigegeben – prüfe die Kameraberechtigung im Browser.', 'warn');
-        }
+        document.getElementById('gallery-input').click();
       }
     }
 
@@ -1214,31 +1208,51 @@
       img.src = dataUrl;
     }
 
-    function preprocessImageForOcr(dataUrl) {
+    function renderPreprocessedVariant(img, mode) {
+      const maxDim = Math.max(img.width, img.height);
+      const scale = Math.min(2.6, Math.max(1.5, 2200 / (maxDim || 1)));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const d = imageData.data;
+
+      // Lokale Helligkeits-/Kontrastverbesserung für Handschrift auf liniertem/kariertem Papier
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        // Leichte Bevorzugung dunkler Tinte gegenüber hellen Linien
+        let lum = 0.25 * r + 0.55 * g + 0.20 * b;
+        if (mode === 'ink_boost') {
+          lum = Math.pow(lum / 255, 1.35) * 255;
+        }
+        let val = (lum - 120) * 1.65 + 135;
+        if (mode === 'threshold') {
+          val = val < 142 ? 15 : 248;
+        }
+        val = Math.min(255, Math.max(0, val));
+        d[i] = val;
+        d[i + 1] = val;
+        d[i + 2] = val;
+      }
+      ctx.putImageData(imageData, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    function preprocessImageVariants(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const scale = Math.min(2.0, Math.max(1.0, 1800 / Math.max(img.width, img.height)));
-          const w = Math.round(img.width * scale);
-          const h = Math.round(img.height * scale);
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const imageData = ctx.getImageData(0, 0, w, h);
-          const data = imageData.data;
-          for (let i = 0; i < data.length; i += 4) {
-            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 135));
-            data[i] = contrasted;
-            data[i + 1] = contrasted;
-            data[i + 2] = contrasted;
-          }
-          ctx.putImageData(imageData, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
+          resolve([
+            renderPreprocessedVariant(img, 'ink_boost'),
+            renderPreprocessedVariant(img, 'threshold')
+          ]);
         };
-        img.onerror = () => resolve(dataUrl);
+        img.onerror = () => resolve([dataUrl]);
         img.src = dataUrl;
       });
     }
@@ -1250,42 +1264,65 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
+    function scoreRecognizedText(text) {
+      if (!text) return 0;
+      const clean = text.replace(/[^a-zA-ZäöüÄÖÜß0-9\s.,!?:;-]/g, ' ').trim();
+      const words = clean.split(/\s+/).filter(w => /[a-zA-ZäöüÄÖÜß]{2,}/.test(w));
+      const weirdTokens = clean.split(/\s+/).filter(w => {
+        const upper = (w.match(/[A-ZÄÖÜ]/g) || []).length;
+        const lower = (w.match(/[a-zäöüß]/g) || []).length;
+        return w.length >= 4 && upper >= 2 && lower >= 2;
+      });
+      return words.length * 3 - weirdTokens.length * 4;
+    }
+
     async function extractTextFromImage(dataUrl) {
-      let combined = '';
-      const enhancedUrl = await preprocessImageForOcr(dataUrl);
+      const variants = await preprocessImageVariants(dataUrl);
+      let bestText = '';
+      let bestScore = -999;
 
-      if ('TextDetector' in window) {
-        try {
-          const img = new Image();
-          img.src = enhancedUrl;
-          await img.decode();
-          const detector = new TextDetector();
-          const blocks = await detector.detect(img);
-          const nativeText = blocks.map(b => b.rawValue).join('\n').trim();
-          if (nativeText) combined = nativeText;
-        } catch (e) {}
-      }
+      for (let idx = 0; idx < variants.length; idx++) {
+        const variantUrl = variants[idx];
 
-      if (!combined && window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-        try {
-          const res = await window.Tesseract.recognize(enhancedUrl, 'deu', {
-            logger: m => {
-              if (m && m.status === 'recognizing text') {
-                const pct = Math.round((m.progress || 0) * 100);
-                document.getElementById('ai-processing-text').textContent = `Lese Text aus dem Bild (${pct} %)…`;
-              }
+        if ('TextDetector' in window) {
+          try {
+            const img = new Image();
+            img.src = variantUrl;
+            await img.decode();
+            const detector = new TextDetector();
+            const blocks = await detector.detect(img);
+            const nativeText = blocks.map(b => b.rawValue).join('\n').trim();
+            const sc = scoreRecognizedText(nativeText);
+            if (nativeText && sc > bestScore) {
+              bestScore = sc;
+              bestText = nativeText;
             }
-          });
-          const confidence = res && res.data && typeof res.data.confidence === 'number' ? res.data.confidence : 0;
-          const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
-          // Nur übernehmen, wenn Tesseract eine verwertbare Erkennungssicherheit hat (kein Kauderwelsch)
-          if (ocrText && confidence >= 45) {
-            combined = ocrText;
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
+
+        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+          try {
+            const basePct = idx === 0 ? 0 : 50;
+            const res = await window.Tesseract.recognize(variantUrl, 'deu', {
+              tessedit_pageseg_mode: '6',
+              logger: m => {
+                if (m && m.status === 'recognizing text') {
+                  const pct = Math.min(100, basePct + Math.round((m.progress || 0) * 50));
+                  document.getElementById('ai-processing-text').textContent = `Lese Handschrift aus (${pct} %)…`;
+                }
+              }
+            });
+            const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
+            const sc = scoreRecognizedText(ocrText);
+            if (ocrText && sc > bestScore) {
+              bestScore = sc;
+              bestText = ocrText;
+            }
+          } catch (e) {}
+        }
       }
 
-      return combined;
+      return bestScore >= 2 ? bestText : '';
     }
 
     // Bereinigt nur offensichtliche OCR-Artefakte, formuliert den Text aber NICHT um!
