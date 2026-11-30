@@ -257,7 +257,7 @@
               <svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
               <div>
                 <p class="text-xs font-semibold text-stone-900 dark:text-stone-100">Foto aufnehmen oder Bild wählen</p>
-                <p id="photo-ocr-engine-label" class="text-[11px] text-stone-500 dark:text-stone-400">Liest Text & Datum 1:1 unverändert aus</p>
+                <p id="photo-ocr-engine-label" class="text-[11px] text-stone-500 dark:text-stone-400">Wandelt Handschrift & Text 1:1 in Schrift um</p>
               </div>
             </div>
             <button type="button" id="photo-setup-ki-btn" onclick="closeComposerModal(); openMenuModal();" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-300 text-[10px] font-semibold shrink-0">
@@ -473,7 +473,7 @@
               <span id="gemini-key-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 dark:bg-stone-800 text-stone-500">Nicht eingerichtet</span>
             </div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-1">
-              Hinterlege hier deinen kostenlosen Google AI Studio API-Key, damit deine Handschrift wie Google Lens ausgelesen wird.
+              Hinterlege hier deinen kostenlosen Google AI Studio API-Key, damit deine Handschrift zuverlässig in Text umgewandelt wird.
             </p>
           </div>
           <div class="flex gap-2">
@@ -1179,7 +1179,7 @@
         }
         if (delBtn) delBtn.classList.remove('hidden');
         if (inputEl) inputEl.value = key;
-        if (photoLabel) photoLabel.textContent = 'Gemini 3.8 Flash aktiv · Liest Text & Datum 1:1 aus';
+        if (photoLabel) photoLabel.textContent = 'Handschrift-KI aktiv · Wandelt Foto in Text um';
         if (photoKiBtn) photoKiBtn.textContent = 'KI aktiv';
       } else {
         if (badge) {
@@ -1188,7 +1188,7 @@
         }
         if (delBtn) delBtn.classList.add('hidden');
         if (inputEl) inputEl.value = '';
-        if (photoLabel) photoLabel.textContent = 'Für Handschrift bitte oben rechts im Menü KI-Key hinterlegen';
+        if (photoLabel) photoLabel.textContent = 'Für Handschrift oben rechts im Menü KI-Key hinterlegen';
         if (photoKiBtn) photoKiBtn.textContent = 'KI-Key einrichten';
       }
     }
@@ -1214,12 +1214,12 @@
       const camModal = document.getElementById('fullscreen-camera-modal');
       const videoEl = document.getElementById('camera-video-stream');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Kamera wird hier nicht unterstützt – bitte „Galerie / Bild“ nutzen.', 'warn');
+        showToast('Kamera in diesem Browser nicht verfügbar – bitte „Galerie / Bild“ nutzen.', 'warn');
         return;
       }
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
         videoEl.srcObject = cameraStream;
@@ -1230,7 +1230,7 @@
           videoEl.srcObject = cameraStream;
           camModal.classList.remove('hidden');
         } catch (err2) {
-          showToast('Kamerazugriff nicht freigegeben – bitte Kamera-Berechtigung im Browser erlauben.', 'warn');
+          showToast('Kamerazugriff nicht freigegeben – prüfe die Kameraberechtigung.', 'warn');
         }
       }
     }
@@ -1259,7 +1259,7 @@
       canvas.width = videoEl.videoWidth || 1280;
       canvas.height = videoEl.videoHeight || 720;
       canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       closeFullscreenCamera();
       processSelectedImage(dataUrl);
     }
@@ -1269,7 +1269,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
-        compressImageDataUrl(e.target.result, 2000, 0.94, compressed => {
+        compressImageDataUrl(e.target.result, 1280, 0.80, compressed => {
           processSelectedImage(compressed);
         });
       };
@@ -1301,6 +1301,48 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
+    async function callGeminiModel(modelName, mimeType, base64Data, prompt, apiKey) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 18000);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.05
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          const msg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${response.status}`;
+          throw new Error(msg);
+        }
+
+        const data = await response.json();
+        return data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+          ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
+          : '';
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          throw new Error('Zeitüberschreitung (18 Sek.) – bitte erneut versuchen.');
+        }
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function extractTextWithGemini(dataUrl, apiKey) {
       const parts = dataUrl.split(',');
       const mimeMatch = parts[0].match(/data:(.*?);base64/);
@@ -1308,41 +1350,24 @@
       const base64Data = parts[1];
 
       const prompt = [
-        'Lies den gesamten sichtbaren Text (Handschrift oder Druckschrift) auf diesem Bild exakt Wort für Wort und Zeile für Zeile ab.',
+        'Wandle den sichtbaren geschriebenen oder handgeschriebenen Text auf diesem Bild in normalen digitalen Text um.',
         'WICHTIG:',
-        '- Schreibe den Text 1:1 ab, so wie er auf dem Blatt oder Screenshot steht.',
-        '- Formuliere NICHTS um, dichte NICHTS hinzu und fasse NICHTS zusammen.',
-        '- Wenn ein Datum oder eine Uhrzeit auf der Seite steht, schreibe es genauso mit ab.',
-        '- Gib ausschließlich den reinen abgelesenen Text ohne Einleitung, Kommentar oder Markdown-Formatierung zurück.'
+        '- Übernimm den Inhalt 1:1 unverändert (keine Umformulierung, keine Ergänzungen, kein Zeichensalat).',
+        '- Datum und Uhrzeit falls sichtbar mit übernehmen.',
+        '- Gib nur den reinen Text ohne Einleitung oder Markdown zurück.'
       ].join('\n');
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64Data } }
-            ]
-          }],
-          generationConfig: {
-            temperature: 0.1
-          }
-        })
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        const msg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${response.status}`;
-        throw new Error(msg);
+      const models = ['gemini-2.5-flash', 'gemini-flash-latest'];
+      let lastError = null;
+      for (const m of models) {
+        try {
+          const out = await callGeminiModel(m, mimeType, base64Data, prompt, apiKey);
+          if (out) return out;
+        } catch (err) {
+          lastError = err;
+        }
       }
-
-      const data = await response.json();
-      return data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-        ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
-        : '';
+      throw lastError || new Error('Kein Text erkannt.');
     }
 
     async function extractTextLocallyFallback(dataUrl) {
@@ -1365,13 +1390,14 @@
             logger: m => {
               if (m && m.status === 'recognizing text') {
                 const pct = Math.round((m.progress || 0) * 100);
-                document.getElementById('ai-processing-text').textContent = `Lese Druckschrift lokal (${pct} %)…`;
+                document.getElementById('ai-processing-text').textContent = `Lese Text lokal (${pct} %)…`;
               }
             }
           });
           const confidence = res && res.data && typeof res.data.confidence === 'number' ? res.data.confidence : 0;
           const ocrText = (res && res.data && res.data.text ? res.data.text : '').trim();
-          if (ocrText && confidence >= 55) {
+          const words = ocrText.split(/\s+/).filter(w => /[a-zA-ZäöüÄÖÜß]{3,}/.test(w));
+          if (ocrText && confidence >= 65 && words.length >= 3) {
             combined = ocrText;
           }
         } catch (e) {}
@@ -1390,18 +1416,18 @@
       let extractedText = '';
 
       if (apiKey) {
-        document.getElementById('ai-processing-text').textContent = 'Handschrift-KI (Gemini 3.8 Flash) liest deine Seite 1:1 ab…';
+        document.getElementById('ai-processing-text').textContent = 'KI wandelt Handschrift in Text um…';
         banner.classList.remove('hidden');
         try {
           extractedText = await extractTextWithGemini(dataUrl, apiKey);
         } catch (err) {
           banner.classList.add('hidden');
-          showToast('KI-Fehler: ' + err.message, 'warn');
+          showToast('KI-Hinweis: ' + err.message, 'warn');
           return;
         }
         banner.classList.add('hidden');
       } else {
-        document.getElementById('ai-processing-text').textContent = 'Lese Text aus dem Bild…';
+        document.getElementById('ai-processing-text').textContent = 'Prüfe Bild auf Text…';
         banner.classList.remove('hidden');
         extractedText = await extractTextLocallyFallback(dataUrl);
         banner.classList.add('hidden');
@@ -1423,13 +1449,13 @@
             document.getElementById('entry-title').value = candidateTitle.slice(0, 46);
           }
         }
-        showToast(detectedDate ? 'Handschrift & Datum 1:1 ausgelesen!' : 'Text 1:1 ausgelesen!', 'ok');
+        showToast('In schriftlichen Eintrag umgewandelt!', 'ok');
       } else if (!apiKey) {
         contentEl.focus();
-        showToast('Für Handschrift bitte im Menü (⋮) deinen kostenlosen Google AI Studio Key eintragen.', 'warn');
+        showToast('Für Handschrift bitte im Menü (⋮) deinen KI-Key speichern.', 'warn');
       } else {
         contentEl.focus();
-        showToast('Kein Text im Bild erkannt – bitte manuell ergänzen.', 'warn');
+        showToast('Kein klarer Text erkannt – du kannst unten direkt schreiben.', 'warn');
       }
     }
 
