@@ -360,6 +360,14 @@
           <textarea id="entry-content" rows="5" placeholder="Hier steht dein Text (bei Fotos 1:1 ausgelesen, beim Schreiben unverändert)…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
+        <div id="diagram-preview-box" class="hidden p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-amber-500/35 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-600 dark:text-amber-300">Nachgezeichnete Grafik / Skizze</span>
+            <button type="button" onclick="clearComposerDiagramSvg()" class="text-[11px] text-rose-500 hover:underline">Entfernen</button>
+          </div>
+          <div id="diagram-preview-render" class="p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900 border border-stone-200/70 dark:border-stone-700/70 overflow-x-auto"></div>
+        </div>
+
         <div class="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-paper-800/80 border border-stone-200/70 dark:border-stone-700/70 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-stone-700 dark:text-stone-200">Zeitpunkt & Genauigkeit</span>
@@ -684,6 +692,7 @@
     let calSelectedDay = null;
     let currentPrecision = 'exact';
     let currentImageData = null;
+    let currentDiagramSvg = '';
     let currentComposerMode = 'write';
     let rawVoiceBackup = '';
     let speechRecognition = null;
@@ -763,6 +772,7 @@
         seasonLabel,
         sortKey,
         imageData: e.imageData || null,
+        diagramSvg: e.diagramSvg || '',
         createdAt: e.createdAt || new Date().toISOString()
       };
     }
@@ -916,6 +926,9 @@
         const imgHtml = entry.imageData
           ? `<div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black/40"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-44 object-cover" /></div>`
           : '';
+        const svgHtml = entry.diagramSvg
+          ? `<div class="p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900/90 border border-amber-500/25 overflow-hidden">${sanitizeDiagramSvg(entry.diagramSvg)}</div>`
+          : '';
 
         html += `
           <article onclick="openDetailModal('${entry.id}')" class="p-4 rounded-2xl bg-white dark:bg-paper-800/90 border border-stone-200/80 dark:border-stone-800 hover:border-amber-500/50 active:scale-[0.99] transition cursor-pointer space-y-2.5 shadow-xs">
@@ -925,6 +938,7 @@
             </div>
             <h3 class="font-serif font-semibold text-lg leading-snug text-stone-900 dark:text-stone-100">${escapeHtml(displayTitle)}</h3>
             ${imgHtml}
+            ${svgHtml}
             ${previewText ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-4 whitespace-pre-line">${previewText}</p>` : ''}
             ${tagsHtml}
           </article>`;
@@ -1116,6 +1130,7 @@
         } else {
           clearAttachedImage();
         }
+        setComposerDiagramSvg(existingEntry.diagramSvg || '');
       } else {
         document.getElementById('composer-modal-title').textContent = 'Neuer Eintrag';
         document.getElementById('entry-id').value = '';
@@ -1131,6 +1146,7 @@
         document.getElementById('entry-season-label').value = '';
         setDatePrecision('exact');
         clearAttachedImage();
+        clearComposerDiagramSvg();
         rawVoiceBackup = '';
         document.getElementById('voice-refine-bar').classList.add('hidden');
         document.getElementById('voice-revert-btn').classList.add('hidden');
@@ -1294,11 +1310,74 @@
       img.src = dataUrl;
     }
 
+    function setComposerDiagramSvg(svgCode) {
+      currentDiagramSvg = sanitizeDiagramSvg(svgCode);
+      const box = document.getElementById('diagram-preview-box');
+      const render = document.getElementById('diagram-preview-render');
+      if (currentDiagramSvg && box && render) {
+        render.innerHTML = currentDiagramSvg;
+        box.classList.remove('hidden');
+      } else if (box && render) {
+        render.innerHTML = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function clearComposerDiagramSvg() {
+      setComposerDiagramSvg('');
+    }
+
     function clearAttachedImage() {
       currentImageData = null;
       document.getElementById('image-preview-el').src = '';
       document.getElementById('image-preview-wrapper').classList.add('hidden');
       document.getElementById('attach-photo-checkbox').checked = false;
+    }
+
+    function sanitizeDiagramSvg(rawSvg) {
+      if (!rawSvg || typeof rawSvg !== 'string') return '';
+      const trimmed = rawSvg.trim();
+      const match = trimmed.match(/<svg[\s\S]*?<\/svg>/i);
+      if (!match) return '';
+      let clean = match[0]
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
+        .replace(/javascript:/gi, '');
+      // Ensure responsive sizing
+      clean = clean.replace(/<svg\b([^>]*)>/i, (m, attrs) => {
+        const cleanedAttrs = attrs
+          .replace(/\bwidth\s*=\s*["'][^"']*["']/gi, '')
+          .replace(/\bheight\s*=\s*["'][^"']*["']/gi, '');
+        return `<svg${cleanedAttrs} class="w-full h-auto max-h-56 text-stone-800 dark:text-stone-100">`;
+      });
+      return clean;
+    }
+
+    function parseGeminiOcrPayload(rawOut) {
+      if (!rawOut) return { text: '', svg: '' };
+      const cleaned = rawOut.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const obj = JSON.parse(cleaned);
+        if (obj && typeof obj === 'object') {
+          return {
+            text: typeof obj.text === 'string' ? obj.text.trim() : '',
+            svg: sanitizeDiagramSvg(obj.svg || '')
+          };
+        }
+      } catch (e) {
+        // Try extracting JSON object if surrounded by extra text
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            const obj = JSON.parse(jsonMatch[0]);
+            return {
+              text: typeof obj.text === 'string' ? obj.text.trim() : '',
+              svg: sanitizeDiagramSvg(obj.svg || '')
+            };
+          } catch (e2) {}
+        }
+      }
+      return { text: cleaned, svg: '' };
     }
 
     function sleepMs(ms) {
@@ -1356,18 +1435,20 @@
       const base64Data = parts[1];
 
       const prompt = [
-        'Wandle den sichtbaren geschriebenen oder handgeschriebenen Text auf diesem Bild in normalen digitalen Text um.',
-        'WICHTIG:',
-        '- Übernimm den Inhalt 1:1 unverändert (keine Umformulierung, keine Ergänzungen, kein Zeichensalat).',
-        '- Datum und Uhrzeit falls sichtbar mit übernehmen.',
-        '- Gib nur den reinen Text ohne Einleitung oder Markdown zurück.'
+        'Analysiere diese Notizbuch-Seite oder diesen Screenshot.',
+        '1. TEXT (1:1): Lies JEDEN sichtbaren geschriebenen oder handgeschriebenen Text exakt Wort für Wort und Zeile für Zeile ab – inklusive der Beschriftungen IN Skizzen, Zeitstrahlen, Pfeilen oder Diagrammen. Formuliere NICHTS um und dichte NICHTS hinzu. Ignoriere angeschnittene Wörter ganz am Rand einer benachbarten Seite, wenn sie nicht zur Hauptseite gehören.',
+        '2. GRAFIK / SKIZZE NACHZEICHNEN: Prüfe, ob auf der Seite etwas Gezeichnetes, ein Zeitstrahl, Pfeile, Kästchen, eine Mindmap oder eine kleine Skizze vorhanden ist.',
+        '   - Falls JA: Erstelle ein sauberes, übersichtliches <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">...</svg>, das die Grafik/Skizze ordentlich nachzeichnet (nutze stroke="currentColor" und Akzentfarbe "#f59e0b", fill="currentColor" für Beschriftungen, gut lesbare Schriftgröße 15-18px, keine Hintergrundfläche, damit es im Hell- und Dunkelmodus passt).',
+        '   - Falls NEIN (nur normaler Text): Setze "svg" auf "".',
+        'Antworte ausschließlich als valides JSON in genau diesem Format:',
+        '{"text": "Der komplette 1:1 abgelesene Text inklusive Diagramm-Beschriftungen", "svg": "<svg ...>...</svg> oder leerer String"}'
       ].join('\n');
 
       const attempts = [
-        { model: 'gemini-2.5-flash', waitBefore: 0, label: 'KI wandelt Handschrift in Text um…' },
-        { model: 'gemini-2.5-flash-lite', waitBefore: 800, label: 'KI liest Handschrift aus (Versuch 2)…' },
-        { model: 'gemini-flash-latest', waitBefore: 2000, label: 'Server kurz ausgelastet – versuche automatisch erneut…' },
-        { model: 'gemini-2.5-flash', waitBefore: 3500, label: 'Fast fertig – letzter automatischer Versuch…' }
+        { model: 'gemini-3.8-flash', waitBefore: 0, label: 'KI wandelt Handschrift in Text um…' },
+        { model: 'gemini-3.8-flash-lite', waitBefore: 800, label: 'KI liest Handschrift aus (Versuch 2)…' },
+        { model: 'gemini-3.8-flash', waitBefore: 1800, label: 'Server kurz ausgelastet – versuche automatisch erneut…' },
+        { model: 'gemini-3.8-pro', waitBefore: 2500, label: 'Letzter automatischer Versuch…' }
       ];
 
       let lastError = null;
@@ -1439,12 +1520,16 @@
       const banner = document.getElementById('ai-processing-banner');
       const apiKey = getGeminiApiKey();
       let extractedText = '';
+      let extractedSvg = '';
 
       if (apiKey) {
-        document.getElementById('ai-processing-text').textContent = 'KI wandelt Handschrift in Text um…';
+        document.getElementById('ai-processing-text').textContent = 'KI liest Handschrift & zeichnet Grafik nach…';
         banner.classList.remove('hidden');
         try {
-          extractedText = await extractTextWithGemini(dataUrl, apiKey);
+          const rawOut = await extractTextWithGemini(dataUrl, apiKey);
+          const parsed = parseGeminiOcrPayload(rawOut);
+          extractedText = parsed.text;
+          extractedSvg = parsed.svg;
         } catch (err) {
           banner.classList.add('hidden');
           showToast('KI-Hinweis: ' + err.message, 'warn');
@@ -1458,23 +1543,29 @@
         banner.classList.add('hidden');
       }
 
+      if (extractedSvg) {
+        setComposerDiagramSvg(extractedSvg);
+      }
+
       const detectedDate = extractedText ? parseGermanDateFromText(extractedText) : null;
       if (detectedDate) {
         applyDetectedDate(detectedDate);
       }
 
       const contentEl = document.getElementById('entry-content');
-      if (extractedText) {
-        const existingContent = contentEl.value.trim();
-        contentEl.value = existingContent ? `${existingContent}\n\n${extractedText}` : extractedText;
-        if (!document.getElementById('entry-title').value.trim()) {
-          const lines = extractedText.split('\n').map(l => l.trim()).filter(Boolean);
-          const candidateTitle = lines.length > 1 && parseGermanDateFromText(lines[0]) ? lines[1] : lines[0];
-          if (candidateTitle && candidateTitle.length >= 3) {
-            document.getElementById('entry-title').value = candidateTitle.slice(0, 46);
+      if (extractedText || extractedSvg) {
+        if (extractedText) {
+          const existingContent = contentEl.value.trim();
+          contentEl.value = existingContent ? `${existingContent}\n\n${extractedText}` : extractedText;
+          if (!document.getElementById('entry-title').value.trim()) {
+            const lines = extractedText.split('\n').map(l => l.trim()).filter(Boolean);
+            const candidateTitle = lines.length > 1 && parseGermanDateFromText(lines[0]) ? lines[1] : lines[0];
+            if (candidateTitle && candidateTitle.length >= 3) {
+              document.getElementById('entry-title').value = candidateTitle.slice(0, 46);
+            }
           }
         }
-        showToast('In schriftlichen Eintrag umgewandelt!', 'ok');
+        showToast(extractedSvg ? 'Text & nachgezeichnete Grafik übernommen!' : 'In schriftlichen Eintrag umgewandelt!', 'ok');
       } else if (!apiKey) {
         contentEl.focus();
         showToast('Für Handschrift bitte im Menü (⋮) deinen KI-Key speichern.', 'warn');
@@ -1634,7 +1725,7 @@
       const attachPhoto = document.getElementById('attach-photo-checkbox').checked;
       const finalImage = attachPhoto ? currentImageData : null;
 
-      if (!titleInput && !contentInput) {
+      if (!titleInput && !contentInput && !currentDiagramSvg) {
         showToast('Bitte gib einen Text oder Titel ein.', 'warn');
         return;
       }
@@ -1671,7 +1762,8 @@
         month,
         year,
         seasonLabel,
-        imageData: finalImage
+        imageData: finalImage,
+        diagramSvg: currentDiagramSvg || ''
       });
 
       if (id) {
@@ -1706,11 +1798,14 @@
       };
       const imgBlock = entry.imageData
         ? `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>` : '';
+      const svgBlock = entry.diagramSvg
+        ? `<div class="p-3 rounded-2xl bg-stone-100 dark:bg-paper-800 border border-amber-500/30">${sanitizeDiagramSvg(entry.diagramSvg)}</div>` : '';
       const tagsBlock = entry.tags.length
         ? `<div class="flex flex-wrap gap-1.5 pt-2">${entry.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-paper-800 text-xs text-stone-600 dark:text-stone-300">#${escapeHtml(t)}</span>`).join('')}</div>` : '';
       document.getElementById('detail-body-scroll').innerHTML = `
         <h2 class="font-serif font-semibold text-2xl leading-snug">${escapeHtml(entry.title || 'Erinnerung')}</h2>
         ${imgBlock}
+        ${svgBlock}
         <p class="text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(entry.content)}</p>
         ${tagsBlock}`;
       document.getElementById('detail-modal').classList.remove('hidden');
