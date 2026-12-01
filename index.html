@@ -1374,17 +1374,31 @@ ${currentDiagramSvg}` : '',
         }
 
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 16000);
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          try { controller.abort('timeout'); } catch (_) {}
+        }, 22000);
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{ parts: contentsParts }],
-            generationConfig: { temperature: 0.1 }
-          })
-        });
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ parts: contentsParts }],
+              generationConfig: { temperature: 0.1 }
+            })
+          });
+        } catch (fetchErr) {
+          clearTimeout(timer);
+          const fMsg = String((fetchErr && fetchErr.message) || fetchErr || '');
+          if (timedOut || (fetchErr && fetchErr.name === 'AbortError') || fMsg.toLowerCase().includes('abort')) {
+            throw new Error('Zeitüberschreitung bei der KI – bitte erneut versuchen.');
+          }
+          throw fetchErr;
+        }
         clearTimeout(timer);
 
         if (!response.ok) {
@@ -1409,12 +1423,24 @@ ${currentDiagramSvg}` : '',
     }
 
     function renderEntryContentWithInlineDiagram(entry, compact = false) {
-      const text = entry.content || '';
+      let text = entry.content || '';
       const hasSvg = Boolean(entry.diagramSvg);
       const safeSvg = hasSvg ? sanitizeDiagramSvg(entry.diagramSvg) : '';
       const svgWrapper = safeSvg
         ? `<div class="my-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900/90 border border-amber-500/25 overflow-hidden">${safeSvg}</div>`
         : '';
+
+      if (hasSvg && !text.includes('[[GRAFIK]]') && text.trim()) {
+        const lines = text.split(/\r?\n/);
+        const headIdx = lines.findIndex(l => /^in meinem kopf/i.test(l.trim()));
+        if (headIdx > 0) {
+          lines.splice(headIdx, 0, '[[GRAFIK]]');
+          text = lines.join('\n');
+        } else if (lines.length >= 2) {
+          lines.splice(2, 0, '[[GRAFIK]]');
+          text = lines.join('\n');
+        }
+      }
 
       if (text.includes('[[GRAFIK]]')) {
         const parts = text.split('[[GRAFIK]]');
@@ -1543,9 +1569,14 @@ ${currentDiagramSvg}` : '',
     }
 
     async function callGeminiModel(modelName, mimeType, base64Data, prompt, apiKey) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 16000);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        try { controller.abort('timeout'); } catch (_) {}
+      }, 22000);
+
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -1564,6 +1595,8 @@ ${currentDiagramSvg}` : '',
           })
         });
 
+        clearTimeout(timer);
+
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
           const msg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${response.status}`;
@@ -1577,12 +1610,12 @@ ${currentDiagramSvg}` : '',
           ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
           : '';
       } catch (e) {
-        if (e && e.name === 'AbortError') {
-          throw new Error('Zeitüberschreitung');
+        clearTimeout(timer);
+        const rawMsg = String((e && e.message) || e || '');
+        if (timedOut || (e && e.name === 'AbortError') || rawMsg.toLowerCase().includes('abort')) {
+          throw new Error('Zeitüberschreitung bei der KI – bitte erneut versuchen.');
         }
         throw e;
-      } finally {
-        clearTimeout(timer);
       }
     }
 
@@ -1714,10 +1747,16 @@ ${currentDiagramSvg}` : '',
         if (extractedText) {
           let finalText = extractedText;
           if (extractedSvg && !finalText.includes('[[GRAFIK]]')) {
-            const paragraphs = finalText.split(/\n\n+/);
-            if (paragraphs.length >= 2) {
-              paragraphs.splice(1, 0, '[[GRAFIK]]');
-              finalText = paragraphs.join('\n\n');
+            const lines = finalText.split(/\r?\n/);
+            const headIdx = lines.findIndex(l => /^in meinem kopf/i.test(l.trim()));
+            if (headIdx > 0) {
+              lines.splice(headIdx, 0, '[[GRAFIK]]');
+              finalText = lines.join('\n');
+            } else if (lines.length >= 2) {
+              lines.splice(2, 0, '[[GRAFIK]]');
+              finalText = lines.join('\n');
+            } else {
+              finalText = finalText ? `${finalText}\n[[GRAFIK]]` : '[[GRAFIK]]';
             }
           }
           const existingContent = contentEl.value.trim();
