@@ -1301,9 +1301,13 @@
       document.getElementById('attach-photo-checkbox').checked = false;
     }
 
+    function sleepMs(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     async function callGeminiModel(modelName, mimeType, base64Data, prompt, apiKey) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 18000);
+      const timer = setTimeout(() => controller.abort(), 16000);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       try {
         const response = await fetch(endpoint, {
@@ -1326,7 +1330,9 @@
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
           const msg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${response.status}`;
-          throw new Error(msg);
+          const err = new Error(msg);
+          err.status = response.status;
+          throw err;
         }
 
         const data = await response.json();
@@ -1335,7 +1341,7 @@
           : '';
       } catch (e) {
         if (e && e.name === 'AbortError') {
-          throw new Error('Zeitüberschreitung (18 Sek.) – bitte erneut versuchen.');
+          throw new Error('Zeitüberschreitung');
         }
         throw e;
       } finally {
@@ -1357,17 +1363,36 @@
         '- Gib nur den reinen Text ohne Einleitung oder Markdown zurück.'
       ].join('\n');
 
-      const models = ['gemini-2.5-flash', 'gemini-flash-latest'];
+      const attempts = [
+        { model: 'gemini-2.5-flash', waitBefore: 0, label: 'KI wandelt Handschrift in Text um…' },
+        { model: 'gemini-2.5-flash-lite', waitBefore: 800, label: 'KI liest Handschrift aus (Versuch 2)…' },
+        { model: 'gemini-flash-latest', waitBefore: 2000, label: 'Server kurz ausgelastet – versuche automatisch erneut…' },
+        { model: 'gemini-2.5-flash', waitBefore: 3500, label: 'Fast fertig – letzter automatischer Versuch…' }
+      ];
+
       let lastError = null;
-      for (const m of models) {
+      const statusEl = document.getElementById('ai-processing-text');
+
+      for (let i = 0; i < attempts.length; i++) {
+        const step = attempts[i];
+        if (step.waitBefore > 0) {
+          if (statusEl) statusEl.textContent = step.label;
+          await sleepMs(step.waitBefore);
+        } else if (statusEl) {
+          statusEl.textContent = step.label;
+        }
         try {
-          const out = await callGeminiModel(m, mimeType, base64Data, prompt, apiKey);
+          const out = await callGeminiModel(step.model, mimeType, base64Data, prompt, apiKey);
           if (out) return out;
         } catch (err) {
           lastError = err;
+          // Bei falschem API-Key (400/403) sofort abbrechen statt sinnlos zu warten
+          if (err && (err.status === 400 || err.status === 403)) {
+            throw err;
+          }
         }
       }
-      throw lastError || new Error('Kein Text erkannt.');
+      throw lastError || new Error('Server gerade überlastet – bitte in 10 Sekunden nochmal tippen.');
     }
 
     async function extractTextLocallyFallback(dataUrl) {
