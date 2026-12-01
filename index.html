@@ -1445,10 +1445,10 @@
       ].join('\n');
 
       const attempts = [
-        { model: 'gemini-3.8-flash', waitBefore: 0, label: 'KI wandelt Handschrift in Text um…' },
-        { model: 'gemini-3.8-flash-lite', waitBefore: 800, label: 'KI liest Handschrift aus (Versuch 2)…' },
-        { model: 'gemini-3.8-flash', waitBefore: 1800, label: 'Server kurz ausgelastet – versuche automatisch erneut…' },
-        { model: 'gemini-3.8-flash-lite', waitBefore: 2200, label: 'Letzter automatischer Versuch…' }
+        { model: 'gemini-4-hydrogen', waitBefore: 0, label: 'KI wandelt Handschrift & Grafik um…' },
+        { model: 'gemini-3.8-flash', waitBefore: 900, label: 'KI liest Seite aus (Versuch 2)…' },
+        { model: 'gemini-3.5-flash-lite', waitBefore: 1500, label: 'Versuche schnelles Ausweichmodell…' },
+        { model: 'gemini-4-argon', waitBefore: 2000, label: 'Letzter automatischer Versuch…' }
       ];
 
       let lastError = null;
