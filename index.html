@@ -360,12 +360,24 @@
           <textarea id="entry-content" rows="5" placeholder="Hier steht dein Text (bei Fotos 1:1 ausgelesen, beim Schreiben unverändert)…" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-paper-800 border border-stone-200 dark:border-stone-700 text-sm leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
-        <div id="diagram-preview-box" class="hidden p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-amber-500/35 space-y-2">
-          <div class="flex items-center justify-between">
+        <div id="diagram-preview-box" class="hidden p-3.5 rounded-2xl bg-white dark:bg-paper-800 border border-amber-500/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-amber-600 dark:text-amber-300">Nachgezeichnete Grafik / Skizze</span>
-            <button type="button" onclick="clearComposerDiagramSvg()" class="text-[11px] text-rose-500 hover:underline">Entfernen</button>
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="flipComposerDiagramVertical()" class="text-[11px] font-medium text-sky-500 hover:underline">Senkrecht drehen</button>
+              <button type="button" onclick="clearComposerDiagramSvg()" class="text-[11px] text-rose-500 hover:underline">Entfernen</button>
+            </div>
           </div>
           <div id="diagram-preview-render" class="p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900 border border-stone-200/70 dark:border-stone-700/70 overflow-x-auto"></div>
+          <p class="text-[10px] text-stone-500 dark:text-stone-400">
+            Tipp: Mit <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-700">[[GRAFIK]]</code> im Textfeld legst du fest, an welcher Stelle mitten im Text die Grafik erscheint.
+          </p>
+          <div class="flex gap-2 pt-0.5">
+            <input type="text" id="diagram-fix-instruction" placeholder="Was soll die KI verbessern? (z. B. Pfeil nach unten statt oben…)" class="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-xs focus:outline-none focus:border-amber-500" />
+            <button type="button" id="diagram-fix-btn" onclick="improveDiagramWithAi()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold shrink-0 active:scale-95 transition">
+              KI korrigieren
+            </button>
+          </div>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-paper-800/80 border border-stone-200/70 dark:border-stone-700/70 space-y-2.5">
@@ -918,16 +930,19 @@
           lastHeading = heading;
         }
 
-        const displayTitle = entry.title || (entry.content ? entry.content.slice(0, 48) + (entry.content.length > 48 ? '…' : '') : 'Erinnerung');
-        const previewText = entry.content ? escapeHtml(entry.content) : '';
+        const cleanTitleSource = (entry.content || '').replace(/\[\[GRAFIK\]\]/g, '').trim();
+        const displayTitle = entry.title || (cleanTitleSource ? cleanTitleSource.slice(0, 48) + (cleanTitleSource.length > 48 ? '…' : '') : 'Erinnerung');
         const tagsHtml = entry.tags.length
           ? `<div class="flex flex-wrap gap-1.5 pt-1">${entry.tags.map(t => `<span class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[10px] text-stone-500 dark:text-stone-400">#${escapeHtml(t)}</span>`).join('')}</div>`
           : '';
-        const imgHtml = entry.imageData
-          ? `<div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black/40"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-44 object-cover" /></div>`
-          : '';
-        const svgHtml = entry.diagramSvg
-          ? `<div class="p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900/90 border border-amber-500/25 overflow-hidden">${sanitizeDiagramSvg(entry.diagramSvg)}</div>`
+        const photoToggleHtml = entry.imageData
+          ? `<div class="pt-0.5">
+               <button type="button" onclick="toggleChronikPhoto(this, '${entry.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-amber-600 dark:text-amber-300 hover:bg-stone-200/70 dark:hover:bg-stone-700 transition">
+                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                 <span>Foto anzeigen</span>
+               </button>
+               <div id="chronik-photo-box-${entry.id}" class="hidden mt-2"></div>
+             </div>`
           : '';
 
         html += `
@@ -937,9 +952,8 @@
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${getCategoryBadgeClasses(entry.category)}">${escapeHtml(entry.category)}</span>
             </div>
             <h3 class="font-serif font-semibold text-lg leading-snug text-stone-900 dark:text-stone-100">${escapeHtml(displayTitle)}</h3>
-            ${imgHtml}
-            ${svgHtml}
-            ${previewText ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-4 whitespace-pre-line">${previewText}</p>` : ''}
+            <div class="space-y-1.5">${renderEntryContentWithInlineDiagram(entry, true)}</div>
+            ${photoToggleHtml}
             ${tagsHtml}
           </article>`;
       });
@@ -1310,6 +1324,150 @@
       img.src = dataUrl;
     }
 
+    function flipComposerDiagramVertical() {
+      if (!currentDiagramSvg) return;
+      // Flip Y coordinates inside SVG groups/elements cleanly if needed, or ask AI/transform
+      const flipped = currentDiagramSvg.replace(/<svg\b([^>]*)>/i, (m, attrs) => {
+        return `<svg${attrs} style="transform: scaleY(-1); transform-origin: center;">`;
+      });
+      setComposerDiagramSvg(flipped);
+      showToast('Grafik gedreht.', 'info');
+    }
+
+    async function improveDiagramWithAi() {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) {
+        showToast('Bitte zuerst im Menü (⋮) deinen KI-Key speichern.', 'warn');
+        return;
+      }
+      const instrEl = document.getElementById('diagram-fix-instruction');
+      const instruction = (instrEl ? instrEl.value : '').trim();
+      if (!instruction) {
+        showToast('Schreibe kurz, was an der Grafik verbessert werden soll.', 'warn');
+        if (instrEl) instrEl.focus();
+        return;
+      }
+
+      const banner = document.getElementById('ai-processing-banner');
+      const statusEl = document.getElementById('ai-processing-text');
+      const fixBtn = document.getElementById('diagram-fix-btn');
+      if (statusEl) statusEl.textContent = 'KI passt die Grafik nach deinem Wunsch an…';
+      if (banner) banner.classList.remove('hidden');
+      if (fixBtn) fixBtn.disabled = true;
+
+      try {
+        const promptParts = [
+          'Verbessere diese nachgezeichnete SVG-Grafik einer handgeschriebenen Notizbuch-Skizze exakt nach dieser Anweisung:',
+          `ANWEISUNG: ${instruction}`,
+          currentDiagramSvg ? `BISHERIGES SVG:
+${currentDiagramSvg}` : '',
+          'Regeln:',
+          '- Gib AUSSCHLIESSLICH ein sauberes <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">...</svg> zurück (ohne Markdown-Codeblöcke).',
+          '- Nutze stroke="currentColor" für Linien, stroke="#f59e0b" für hervorgehobene Linien/Pfeile und fill="currentColor" für gut lesbaren Text (15-17px).'
+        ].filter(Boolean).join('\n');
+
+        const contentsParts = [{ text: promptParts }];
+        if (currentImageData) {
+          const split = currentImageData.split(',');
+          const mm = split[0].match(/data:(.*?);base64/);
+          contentsParts.push({ inline_data: { mime_type: mm ? mm[1] : 'image/jpeg', data: split[1] } });
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 16000);
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: contentsParts }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+        clearTimeout(timer);
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+        const cleanSvg = sanitizeDiagramSvg(rawText);
+        if (!cleanSvg) {
+          throw new Error('Konnte kein gültiges SVG erzeugen – bitte Anweisung etwas genauer formulieren.');
+        }
+        setComposerDiagramSvg(cleanSvg);
+        if (instrEl) instrEl.value = '';
+        showToast('Grafik wurde aktualisiert!', 'ok');
+      } catch (err) {
+        showToast('KI-Hinweis: ' + err.message, 'warn');
+      } finally {
+        if (banner) banner.classList.add('hidden');
+        if (fixBtn) fixBtn.disabled = false;
+      }
+    }
+
+    function renderEntryContentWithInlineDiagram(entry, compact = false) {
+      const text = entry.content || '';
+      const hasSvg = Boolean(entry.diagramSvg);
+      const safeSvg = hasSvg ? sanitizeDiagramSvg(entry.diagramSvg) : '';
+      const svgWrapper = safeSvg
+        ? `<div class="my-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900/90 border border-amber-500/25 overflow-hidden">${safeSvg}</div>`
+        : '';
+
+      if (text.includes('[[GRAFIK]]')) {
+        const parts = text.split('[[GRAFIK]]');
+        return parts.map((part, idx) => {
+          const trimmed = part.trim();
+          const textHtml = trimmed
+            ? `<p class="${compact ? 'text-xs text-stone-600 dark:text-stone-300 leading-relaxed whitespace-pre-line' : 'text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line'}">${escapeHtml(trimmed)}</p>`
+            : '';
+          const insertDiagram = idx < parts.length - 1 ? svgWrapper : '';
+          return textHtml + insertDiagram;
+        }).join('');
+      }
+
+      const textHtml = text
+        ? `<p class="${compact ? 'text-xs text-stone-600 dark:text-stone-300 leading-relaxed whitespace-pre-line' : 'text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line'}">${escapeHtml(text)}</p>`
+        : '';
+      return textHtml + svgWrapper;
+    }
+
+    function toggleChronikPhoto(btnEl, entryId) {
+      if (window.event) window.event.stopPropagation();
+      const entry = entries.find(e => e.id === entryId);
+      if (!entry || !entry.imageData) return;
+      const box = document.getElementById(`chronik-photo-box-${entryId}`);
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      if (isHidden) {
+        box.innerHTML = `<div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black/40"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-56 object-contain mx-auto" /></div>`;
+        box.classList.remove('hidden');
+        if (btnEl) btnEl.textContent = 'Foto ausblenden';
+      } else {
+        box.classList.add('hidden');
+        if (btnEl) btnEl.textContent = 'Foto anzeigen';
+      }
+    }
+
+    function toggleDetailPhoto(entryId) {
+      const entry = entries.find(e => e.id === entryId);
+      if (!entry || !entry.imageData) return;
+      const box = document.getElementById(`detail-photo-box-${entryId}`);
+      const btn = document.getElementById(`detail-photo-btn-${entryId}`);
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      if (isHidden) {
+        box.innerHTML = `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>`;
+        box.classList.remove('hidden');
+        if (btn) btn.textContent = 'Foto ausblenden';
+      } else {
+        box.classList.add('hidden');
+        if (btn) btn.textContent = 'Foto anzeigen';
+      }
+    }
+
     function setComposerDiagramSvg(svgCode) {
       currentDiagramSvg = sanitizeDiagramSvg(svgCode);
       const box = document.getElementById('diagram-preview-box');
@@ -1435,13 +1593,12 @@
       const base64Data = parts[1];
 
       const prompt = [
-        'Analysiere diese Notizbuch-Seite oder diesen Screenshot.',
-        '1. TEXT (1:1): Lies JEDEN sichtbaren geschriebenen oder handgeschriebenen Text exakt Wort für Wort und Zeile für Zeile ab – inklusive der Beschriftungen IN Skizzen, Zeitstrahlen, Pfeilen oder Diagrammen. Formuliere NICHTS um und dichte NICHTS hinzu. Ignoriere angeschnittene Wörter ganz am Rand einer benachbarten Seite, wenn sie nicht zur Hauptseite gehören.',
-        '2. GRAFIK / SKIZZE NACHZEICHNEN: Prüfe, ob auf der Seite etwas Gezeichnetes, ein Zeitstrahl, Pfeile, Kästchen, eine Mindmap oder eine kleine Skizze vorhanden ist.',
-        '   - Falls JA: Erstelle ein sauberes, übersichtliches <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">...</svg>, das die Grafik/Skizze ordentlich nachzeichnet (nutze stroke="currentColor" und Akzentfarbe "#f59e0b", fill="currentColor" für Beschriftungen, gut lesbare Schriftgröße 15-18px, keine Hintergrundfläche, damit es im Hell- und Dunkelmodus passt).',
-        '   - Falls NEIN (nur normaler Text): Setze "svg" auf "".',
+        'Analysiere diese Notizbuch-Seite oder diesen Screenshot genau.',
+        '1. TEXT (1:1): Lies JEDEN sichtbaren geschriebenen oder handgeschriebenen Text exakt Wort für Wort und Zeile für Zeile ab – inklusive der Beschriftungen IN Skizzen, Zeitstrahlen, Pfeilen oder Diagrammen. Formuliere NICHTS um und dichte NICHTS hinzu. Ignoriere angeschnittene Wörter ganz am Rand einer benachbarten Seite.',
+        '2. POSITION DER GRAFIK IM TEXT: Wenn auf der Seite eine Zeichnung, ein Zeitstrahl, Pfeile oder eine Skizze mitten im Text vorkommt, füge an GENAU dieser Stelle im "text" den Platzhalter [[GRAFIK]] (auf einer eigenen Zeile) ein, damit die Grafik im Beitrag an der richtigen Stelle zwischen den Textabschnitten erscheint.',
+        '3. GRAFIK / SKIZZE NACHZEICHNEN: Falls eine Zeichnung/Skizze/Zeitstrahl vorhanden ist, erstelle ein sauberes <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">...</svg>, das Linien, Pfeilspitzen und Beschriftungen in genau der Richtung wie im Originalbild zeichnet (stroke="currentColor", Akzentlinien/Pfeile stroke="#f59e0b", fill="currentColor" für Text, Schriftgröße 15-17px, kein Hintergrund). Falls keine Grafik vorhanden ist, setze "svg" auf "" und nutze kein [[GRAFIK]].',
         'Antworte ausschließlich als valides JSON in genau diesem Format:',
-        '{"text": "Der komplette 1:1 abgelesene Text inklusive Diagramm-Beschriftungen", "svg": "<svg ...>...</svg> oder leerer String"}'
+        '{"text": "1:1 Text mit [[GRAFIK]] an der exakten Position", "svg": "<svg ...>...</svg> oder leerer String"}'
       ].join('\n');
 
       const attempts = [
@@ -1555,8 +1712,16 @@
       const contentEl = document.getElementById('entry-content');
       if (extractedText || extractedSvg) {
         if (extractedText) {
+          let finalText = extractedText;
+          if (extractedSvg && !finalText.includes('[[GRAFIK]]')) {
+            const paragraphs = finalText.split(/\n\n+/);
+            if (paragraphs.length >= 2) {
+              paragraphs.splice(1, 0, '[[GRAFIK]]');
+              finalText = paragraphs.join('\n\n');
+            }
+          }
           const existingContent = contentEl.value.trim();
-          contentEl.value = existingContent ? `${existingContent}\n\n${extractedText}` : extractedText;
+          contentEl.value = existingContent ? `${existingContent}\n\n${finalText}` : finalText;
           if (!document.getElementById('entry-title').value.trim()) {
             const lines = extractedText.split('\n').map(l => l.trim()).filter(Boolean);
             const candidateTitle = lines.length > 1 && parseGermanDateFromText(lines[0]) ? lines[1] : lines[0];
@@ -1749,7 +1914,8 @@
         month = '01'; exactDate = ''; time = '';
       }
 
-      const autoTitle = titleInput || (contentInput ? contentInput.split('\n')[0].slice(0, 46) : 'Tagebuch-Eintrag');
+      const cleanTitleBase = contentInput.replace(/\[\[GRAFIK\]\]/g, '').trim();
+      const autoTitle = titleInput || (cleanTitleBase ? cleanTitleBase.split('\n')[0].slice(0, 46) : 'Tagebuch-Eintrag');
       const normalized = normalizeEntry({
         id: id || undefined,
         title: autoTitle,
@@ -1797,16 +1963,19 @@
         showToast('Eintrag gelöscht.', 'info');
       };
       const imgBlock = entry.imageData
-        ? `<div onclick="openImageLightbox('${entry.id}')" class="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-black cursor-zoom-in"><img src="${entry.imageData}" alt="Anhang" class="w-full max-h-72 object-contain mx-auto" /></div>` : '';
-      const svgBlock = entry.diagramSvg
-        ? `<div class="p-3 rounded-2xl bg-stone-100 dark:bg-paper-800 border border-amber-500/30">${sanitizeDiagramSvg(entry.diagramSvg)}</div>` : '';
+        ? `<div class="pt-1">
+             <button type="button" id="detail-photo-btn-${entry.id}" onclick="toggleDetailPhoto('${entry.id}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-stone-200/80 dark:bg-paper-800 text-xs font-semibold text-amber-600 dark:text-amber-300">
+               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+               <span>Foto anzeigen</span>
+             </button>
+             <div id="detail-photo-box-${entry.id}" class="hidden mt-2.5"></div>
+           </div>` : '';
       const tagsBlock = entry.tags.length
         ? `<div class="flex flex-wrap gap-1.5 pt-2">${entry.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-paper-800 text-xs text-stone-600 dark:text-stone-300">#${escapeHtml(t)}</span>`).join('')}</div>` : '';
       document.getElementById('detail-body-scroll').innerHTML = `
         <h2 class="font-serif font-semibold text-2xl leading-snug">${escapeHtml(entry.title || 'Erinnerung')}</h2>
+        <div class="space-y-2">${renderEntryContentWithInlineDiagram(entry, false)}</div>
         ${imgBlock}
-        ${svgBlock}
-        <p class="text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(entry.content)}</p>
         ${tagsBlock}`;
       document.getElementById('detail-modal').classList.remove('hidden');
     }
