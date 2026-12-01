@@ -368,14 +368,19 @@
               <button type="button" onclick="clearComposerDiagramSvg()" class="text-[11px] text-rose-500 hover:underline">Entfernen</button>
             </div>
           </div>
+          <div id="diagram-loading-bar" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center gap-2.5">
+            <div class="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <span id="diagram-loading-text" class="text-xs font-medium text-amber-600 dark:text-amber-300">Grafik wird gerade umgebaut…</span>
+          </div>
           <div id="diagram-preview-render" class="p-2.5 rounded-xl bg-stone-50 dark:bg-paper-900 border border-stone-200/70 dark:border-stone-700/70 overflow-x-auto"></div>
           <p class="text-[10px] text-stone-500 dark:text-stone-400">
             Tipp: Mit <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-700">[[GRAFIK]]</code> im Textfeld legst du fest, an welcher Stelle mitten im Text die Grafik erscheint.
           </p>
           <div class="flex gap-2 pt-0.5">
             <input type="text" id="diagram-fix-instruction" placeholder="Was soll die KI verbessern? (z. B. Pfeil nach unten statt oben…)" class="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-paper-900 border border-stone-200 dark:border-stone-700 text-xs focus:outline-none focus:border-amber-500" />
-            <button type="button" id="diagram-fix-btn" onclick="improveDiagramWithAi()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold shrink-0 active:scale-95 transition">
-              KI korrigieren
+            <button type="button" id="diagram-fix-btn" onclick="improveDiagramWithAi()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold shrink-0 active:scale-95 transition inline-flex items-center gap-1.5">
+              <span id="diagram-fix-spinner" class="hidden w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span id="diagram-fix-btn-label">KI korrigieren</span>
             </button>
           </div>
         </div>
@@ -1350,63 +1355,76 @@
 
       const banner = document.getElementById('ai-processing-banner');
       const statusEl = document.getElementById('ai-processing-text');
+      const diagLoadBar = document.getElementById('diagram-loading-bar');
+      const diagLoadText = document.getElementById('diagram-loading-text');
       const fixBtn = document.getElementById('diagram-fix-btn');
-      if (statusEl) statusEl.textContent = 'KI passt die Grafik nach deinem Wunsch an…';
+      const fixSpinner = document.getElementById('diagram-fix-spinner');
+      const fixLabel = document.getElementById('diagram-fix-btn-label');
+
+      if (statusEl) statusEl.textContent = 'Grafik wird gerade umgebaut…';
       if (banner) banner.classList.remove('hidden');
+      if (diagLoadText) diagLoadText.textContent = 'Grafik wird gerade umgebaut…';
+      if (diagLoadBar) diagLoadBar.classList.remove('hidden');
+      if (fixSpinner) fixSpinner.classList.remove('hidden');
+      if (fixLabel) fixLabel.textContent = 'Baut um…';
       if (fixBtn) fixBtn.disabled = true;
 
       try {
         const promptParts = [
           'Verbessere diese nachgezeichnete SVG-Grafik einer handgeschriebenen Notizbuch-Skizze exakt nach dieser Anweisung:',
           `ANWEISUNG: ${instruction}`,
-          currentDiagramSvg ? `BISHERIGES SVG:
-${currentDiagramSvg}` : '',
+          currentDiagramSvg ? `BISHERIGES SVG:\n${currentDiagramSvg}` : '',
           'Regeln:',
           '- Gib AUSSCHLIESSLICH ein sauberes <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">...</svg> zurück (ohne Markdown-Codeblöcke).',
           '- Nutze stroke="currentColor" für Linien, stroke="#f59e0b" für hervorgehobene Linien/Pfeile und fill="currentColor" für gut lesbaren Text (15-17px).'
         ].filter(Boolean).join('\n');
 
-        const contentsParts = [{ text: promptParts }];
+        let mimeType = 'image/jpeg';
+        let base64Data = '';
         if (currentImageData) {
           const split = currentImageData.split(',');
           const mm = split[0].match(/data:(.*?);base64/);
-          contentsParts.push({ inline_data: { mime_type: mm ? mm[1] : 'image/jpeg', data: split[1] } });
+          mimeType = mm ? mm[1] : 'image/jpeg';
+          base64Data = split[1] || '';
         }
 
-        const controller = new AbortController();
-        let timedOut = false;
-        const timer = setTimeout(() => {
-          timedOut = true;
-          try { controller.abort('timeout'); } catch (_) {}
-        }, 22000);
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        let response;
-        try {
-          response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ parts: contentsParts }],
-              generationConfig: { temperature: 0.1 }
-            })
-          });
-        } catch (fetchErr) {
-          clearTimeout(timer);
-          const fMsg = String((fetchErr && fetchErr.message) || fetchErr || '');
-          if (timedOut || (fetchErr && fetchErr.name === 'AbortError') || fMsg.toLowerCase().includes('abort')) {
-            throw new Error('Zeitüberschreitung bei der KI – bitte erneut versuchen.');
+        const retryWaits = [0, 1200, 2500];
+        let rawText = '';
+        let lastErr = null;
+        for (let i = 0; i < retryWaits.length; i++) {
+          if (retryWaits[i] > 0) {
+            if (diagLoadText) diagLoadText.textContent = `Grafik wird umgebaut (Versuch ${i + 1})…`;
+            await sleepMs(retryWaits[i]);
           }
-          throw fetchErr;
+          try {
+            if (base64Data) {
+              rawText = await callGeminiModel('gemini-3.8-flash', mimeType, base64Data, promptParts, apiKey);
+            } else {
+              const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: promptParts }] }],
+                  generationConfig: { temperature: 0.1 }
+                })
+              });
+              if (!resp.ok) {
+                const ed = await resp.json().catch(() => ({}));
+                throw new Error(ed?.error?.message || `HTTP ${resp.status}`);
+              }
+              const jd = await resp.json();
+              rawText = jd?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+            }
+            if (rawText) break;
+          } catch (e) {
+            lastErr = e;
+            if (e && (e.status === 400 || e.status === 403)) throw e;
+          }
         }
-        clearTimeout(timer);
 
-        if (!response.ok) {
-          const errData = await response.json().catch(() => ({}));
-          throw new Error(errData?.error?.message || `HTTP ${response.status}`);
-        }
-        const data = await response.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+        if (!rawText && lastErr) throw lastErr;
+
         const cleanSvg = sanitizeDiagramSvg(rawText);
         if (!cleanSvg) {
           throw new Error('Konnte kein gültiges SVG erzeugen – bitte Anweisung etwas genauer formulieren.');
@@ -1415,9 +1433,12 @@ ${currentDiagramSvg}` : '',
         if (instrEl) instrEl.value = '';
         showToast('Grafik wurde aktualisiert!', 'ok');
       } catch (err) {
-        showToast('KI-Hinweis: ' + err.message, 'warn');
+        showToast('KI-Hinweis: ' + (err && err.message ? err.message : 'Fehler beim Umbau'), 'warn');
       } finally {
         if (banner) banner.classList.add('hidden');
+        if (diagLoadBar) diagLoadBar.classList.add('hidden');
+        if (fixSpinner) fixSpinner.classList.add('hidden');
+        if (fixLabel) fixLabel.textContent = 'KI korrigieren';
         if (fixBtn) fixBtn.disabled = false;
       }
     }
@@ -1635,10 +1656,9 @@ ${currentDiagramSvg}` : '',
       ].join('\n');
 
       const attempts = [
-        { model: 'gemini-4-hydrogen', waitBefore: 0, label: 'KI wandelt Handschrift & Grafik um…' },
-        { model: 'gemini-3.8-flash', waitBefore: 900, label: 'KI liest Seite aus (Versuch 2)…' },
-        { model: 'gemini-3.5-flash-lite', waitBefore: 1500, label: 'Versuche schnelles Ausweichmodell…' },
-        { model: 'gemini-4-argon', waitBefore: 2000, label: 'Letzter automatischer Versuch…' }
+        { model: 'gemini-3.8-flash', waitBefore: 0, label: 'KI wandelt Handschrift & Grafik um…' },
+        { model: 'gemini-3.8-flash', waitBefore: 1200, label: 'KI liest Seite aus (Versuch 2)…' },
+        { model: 'gemini-3.8-flash', waitBefore: 2500, label: 'Server kurz ausgelastet – versuche automatisch erneut…' }
       ];
 
       let lastError = null;
